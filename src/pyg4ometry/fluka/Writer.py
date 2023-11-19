@@ -128,8 +128,6 @@ class Writer:
 
         predefinedNames = _material.predefinedMaterialNames()
 
-        f.write(self._flukaFFString + "\n")
-
         for mk in self.flukaRegistry.materials.keys():
             # check if material/compound is already defined
             if mk in predefinedNames:
