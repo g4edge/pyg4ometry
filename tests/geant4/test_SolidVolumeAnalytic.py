@@ -11,6 +11,8 @@ pi = np.pi
 # a modest nslice / nstack, so their meshes are inscribed and a few percent smaller.
 exact = 1e-6
 curved = 0.04
+# Faceting moves the extent of curved solids inwards by less than this fraction of their size.
+curvedExtent = 0.01
 
 
 def _shoelace(pts):
@@ -77,6 +79,46 @@ def _polyhedraVolume(numSide, dPhi, rzArea, tangent):
     alpha = dPhi / numSide
     factor = 1 / np.cos(alpha / 2) ** 2 if tangent else 1
     return numSide * np.sin(alpha) * factor * rzArea
+
+
+def _sector(radii, sPhi, dPhi, zs):
+    # Key points of a phi segment of a solid of revolution: the cut faces at each radius plus the
+    # largest radius along any axis direction within the segment.
+    axes = [k * pi / 2 for k in range(-4, 9) if sPhi < k * pi / 2 < sPhi + dPhi]
+    pts = [[r * np.cos(p), r * np.sin(p), z] for z in zs for p in (sPhi, sPhi + dPhi) for r in radii]
+    pts += [[max(radii) * np.cos(p), max(radii) * np.sin(p), z] for z in zs for p in axes]
+    return pts
+
+
+def _polygon(numSide, sPhi, dPhi, cornerRadii, zs):
+    # Corners of a polyhedra, which lie at sPhi + k dPhi / numSide.
+    phis = [sPhi + k * dPhi / numSide for k in range(numSide + 1)]
+    return [[r * np.cos(p), r * np.sin(p), z] for z in zs for p in phis for r in cornerRadii]
+
+
+def _trap(dz, theta, phi, dy1, dx1, dx2, alp1, dy2, dx3, dx4, alp2):
+    # Vertices of a G4Trap from its half lengths. The face centres lie on a line at (theta, phi).
+    pts = []
+    for z, dy, dxl, dxh, alp in ((-dz, dy1, dx1, dx2, alp1), (dz, dy2, dx3, dx4, alp2)):
+        cx, cy, ta = z * np.tan(theta) * np.cos(phi), z * np.tan(theta) * np.sin(phi), np.tan(alp)
+        pts += [
+            [cx - dy * ta - dxl, cy - dy, z],
+            [cx - dy * ta + dxl, cy - dy, z],
+            [cx + dy * ta - dxh, cy + dy, z],
+            [cx + dy * ta + dxh, cy + dy, z],
+        ]
+    return pts
+
+
+def _twisted(dx1, dx2, dy1, dy2, dz, twist):
+    # Corners of a rectangular cross-section, with half lengths varying linearly in z, rotated
+    # from -twist / 2 to +twist / 2. Sampled densely as the extremes can lie between the ends.
+    pts = []
+    for t in np.linspace(0, 1, 1001):
+        dx, dy, a = dx1 + t * (dx2 - dx1), dy1 + t * (dy2 - dy1), twist * (t - 0.5)
+        for x, y in ((-dx, -dy), (-dx, dy), (dx, dy), (dx, -dy)):
+            pts.append([x * np.cos(a) - y * np.sin(a), x * np.sin(a) + y * np.cos(a), -dz + 2 * dz * t])
+    return pts
 
 
 # Each entry is (builder, analytic volume in mm^3, relative tolerance). Lengths follow the GDML
@@ -257,8 +299,71 @@ cases = {
 }
 
 
+# Points whose bounding box is the analytic extent of each solid in cases, in mm. The volume is
+# insensitive to swapped ends, mirroring, shears and phi rotations, whereas the extent is not.
+# TwistedTrap is omitted as the twist and the theta / phi tilt combine in a non-trivial way.
+_cutZ = 10 + 10 * 0.7 / 0.71  # Highest point of the cut planes, at the edge of the tube.
+extents = {
+    "Box": [[-5, -10, -15], [5, 10, 15]],
+    "Tubs": [[-10, -10, -10], [10, 10, 10]],
+    "Tubs_rmin_phi": _sector([5, 10], 0.2, 1.5 * pi, [-10, 10]),
+    "CutTubs": [[-10, -10, -_cutZ], [10, 10, _cutZ]],
+    "CutTubs_rmin": [[-10, -10, -_cutZ], [10, 10, _cutZ]],
+    "Cons": [[-10, -10, -10], [10, 10, 10]],
+    "Cons_rmin_phi": _sector([1, 2, 5, 10], 0.2, 1.5 * pi, [-10, 10]),
+    "Para": _trap(15, 0.3, 0.4, 10, 5, 5, 0.2, 10, 5, 5, 0.2),
+    "Trd": [[-10, -20, -25], [10, 20, 25]],
+    "Trap": _trap(20, 0.1, 0.2, 5, 4, 6, 0.1, 10, 8, 12, 0.1),
+    "Sphere": [[-10, -10, -10], [10, 10, 10]],
+    # Cylindrical radius from 5 sin(0.3) to 10, as theta = pi / 2 is within the segment.
+    "Sphere_rmin_phi_theta": _sector([5 * np.sin(0.3), 10], 0.2, 1.5 * pi, [10 * np.cos(1.7), 10 * np.cos(0.3)]),
+    "Orb": [[-10, -10, -10], [10, 10, 10]],
+    "Torus": [[-35, -35, -5], [35, 35, 5]],
+    "Torus_rmin_phi": _sector([25, 35], 0.2, 1.5 * pi, [-5, 5]),
+    "Polycone": [[-8, -8, 0], [8, 8, 30]],
+    "Polycone_rmin_phi": _sector([2, 3, 5, 8], 0.2, 1.5 * pi, [0, 30]),
+    "GenericPolycone": [[-8, -8, 0], [8, 8, 30]],
+    "GenericPolycone_phi": _sector([2, 8], 0.2, 1.5 * pi, [0, 30]),
+    # Tangent distances converted to corner radii.
+    "Polyhedra": _polygon(6, 0, 2 * pi, [10 / np.cos(pi / 6)], [0, 20]),
+    "Polyhedra_rmin_phi": _polygon(6, 0.2, 1.5 * pi, [r / np.cos(pi / 8) for r in (2, 3, 10)], [0, 20]),
+    "GenericPolyhedra": _polygon(6, 0, 2 * pi, [2, 8], [0, 30]),
+    "GenericPolyhedra_phi": _polygon(6, 0.2, 1.5 * pi, [2, 8], [0, 30]),
+    "EllipticalTube": [[-10, -5, -15], [10, 5, 15]],
+    "Ellipsoid": [[-10, -5, -15], [10, 5, 15]],
+    "Ellipsoid_cut": [[-10, -5, -5], [10, 5, 10]],
+    # Largest at the bottom cut, z = -10, which is 30 from the apex.
+    "EllipticalCone": [[-15, -7.5, -10], [15, 7.5, 10]],
+    "Paraboloid": [[-10, -10, -10], [10, 10, 10]],
+    "Hype": _sector([np.hypot(10, 10 * np.tan(0.5))], 0, 2 * pi, [-10, 10]),
+    "Hype_inner": _sector([np.hypot(10, 10 * np.tan(0.5))], 0, 2 * pi, [-10, 10]),
+    "Tet": [[0, 0, 0], [10, 20, 30]],
+    "TessellatedSolid": [[0, 0, 0], [10, 20, 30]],
+    "ExtrudedSolid": [[0, 0, -15], [10, 20, 15]],
+    "TwistedBox": _twisted(5, 5, 10, 10, 15, 0.5),
+    "TwistedTrd": _twisted(5, 10, 15, 20, 25, 0.5),
+    "GenericTrap": [[-10, -10, -15], [10, 10, 15]],
+    "GenericTrap_twisted": [[-10, -10, -15], [10, 10, 15]],
+    "Scaled": [[-10, -20, -5], [10, 20, 5]],
+    "Union": [[-10, -10, -10], [15, 10, 10]],
+    "Subtraction": [[-10, -10, -10], [10, 10, 10]],
+    "Intersection": [[5, -5, -5], [10, 5, 5]],
+    "MultiUnion": [[-10, -10, -10], [35, 10, 10]],
+}
+
+
 @pytest.mark.parametrize("name", cases)
 def test_solid_mesh_volume_analytic(name):
     build, volume, rtol = cases[name]
     solid = build(g4.Registry())
     assert solid.mesh().volume() == pytest.approx(volume, rel=rtol)
+
+
+@pytest.mark.parametrize("name", extents)
+def test_solid_mesh_extent_analytic(name):
+    build, _, rtol = cases[name]
+    pts = np.array(extents[name], dtype=float)
+    verts = np.array(build(g4.Registry()).mesh().toVerticesAndPolygons()[0])
+    tol = (exact if rtol == exact else curvedExtent) * np.abs(pts).max()
+    assert verts.min(axis=0) == pytest.approx(pts.min(axis=0), abs=tol)
+    assert verts.max(axis=0) == pytest.approx(pts.max(axis=0), abs=tol)
