@@ -85,7 +85,9 @@ def _sector(radii, sPhi, dPhi, zs):
     # Key points of a phi segment of a solid of revolution: the cut faces at each radius plus the
     # largest radius along any axis direction within the segment.
     axes = [k * pi / 2 for k in range(-4, 9) if sPhi < k * pi / 2 < sPhi + dPhi]
-    pts = [[r * np.cos(p), r * np.sin(p), z] for z in zs for p in (sPhi, sPhi + dPhi) for r in radii]
+    pts = [
+        [r * np.cos(p), r * np.sin(p), z] for z in zs for p in (sPhi, sPhi + dPhi) for r in radii
+    ]
     pts += [[max(radii) * np.cos(p), max(radii) * np.sin(p), z] for z in zs for p in axes]
     return pts
 
@@ -117,7 +119,9 @@ def _twisted(dx1, dx2, dy1, dy2, dz, twist):
     for t in np.linspace(0, 1, 1001):
         dx, dy, a = dx1 + t * (dx2 - dx1), dy1 + t * (dy2 - dy1), twist * (t - 0.5)
         for x, y in ((-dx, -dy), (-dx, dy), (dx, dy), (dx, -dy)):
-            pts.append([x * np.cos(a) - y * np.sin(a), x * np.sin(a) + y * np.cos(a), -dz + 2 * dz * t])
+            pts.append(
+                [x * np.cos(a) - y * np.sin(a), x * np.sin(a) + y * np.cos(a), -dz + 2 * dz * t]
+            )
     return pts
 
 
@@ -327,7 +331,9 @@ extents = {
     "Trap": _trap(20, 0.1, 0.2, 5, 4, 6, 0.1, 10, 8, 12, 0.1),
     "Sphere": [[-10, -10, -10], [10, 10, 10]],
     # Cylindrical radius from 5 sin(0.3) to 10, as theta = pi / 2 is within the segment.
-    "Sphere_rmin_phi_theta": _sector([5 * np.sin(0.3), 10], 0.2, 1.5 * pi, [10 * np.cos(1.7), 10 * np.cos(0.3)]),
+    "Sphere_rmin_phi_theta": _sector(
+        [5 * np.sin(0.3), 10], 0.2, 1.5 * pi, [10 * np.cos(1.7), 10 * np.cos(0.3)]
+    ),
     "Orb": [[-10, -10, -10], [10, 10, 10]],
     "Torus": [[-35, -35, -5], [35, 35, 5]],
     "Torus_rmin_phi": _sector([25, 35], 0.2, 1.5 * pi, [-5, 5]),
@@ -337,7 +343,9 @@ extents = {
     "GenericPolycone_phi": _sector([2, 8], 0.2, 1.5 * pi, [0, 30]),
     # Tangent distances converted to corner radii.
     "Polyhedra": _polygon(6, 0, 2 * pi, [10 / np.cos(pi / 6)], [0, 20]),
-    "Polyhedra_rmin_phi": _polygon(6, 0.2, 1.5 * pi, [r / np.cos(pi / 8) for r in (2, 3, 10)], [0, 20]),
+    "Polyhedra_rmin_phi": _polygon(
+        6, 0.2, 1.5 * pi, [r / np.cos(pi / 8) for r in (2, 3, 10)], [0, 20]
+    ),
     "GenericPolyhedra": _polygon(6, 0, 2 * pi, [2, 8], [0, 30]),
     "GenericPolyhedra_phi": _polygon(6, 0.2, 1.5 * pi, [2, 8], [0, 30]),
     "EllipticalTube": [[-10, -5, -15], [10, 5, 15]],
@@ -378,4 +386,3 @@ def test_solid_mesh_extent_analytic(name):
     tol = (exact if rtol == exact else curvedExtent) * np.abs(pts).max()
     assert verts.min(axis=0) == pytest.approx(pts.min(axis=0), abs=tol)
     assert verts.max(axis=0) == pytest.approx(pts.max(axis=0), abs=tol)
-
