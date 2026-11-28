@@ -130,7 +130,12 @@ class PhysicalVolume:
         # bound a rotated box.
         [vMin, vMax] = self.logicalVolume.extent(includeBoundingSolid)
         corners = _np.array(
-            [[x, y, z] for x in (vMin[0], vMax[0]) for y in (vMin[1], vMax[1]) for z in (vMin[2], vMax[2])]
+            [
+                [x, y, z]
+                for x in (vMin[0], vMax[0])
+                for y in (vMin[1], vMax[1])
+                for z in (vMin[2], vMax[2])
+            ]
         )
         placed = corners @ mat.T + tra
 

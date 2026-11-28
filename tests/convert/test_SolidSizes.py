@@ -51,7 +51,9 @@ def test_generic_trap_mesh_reaches_top_face():
 def test_generic_polyhedra_to_fluka_size():
     # Radii up to 80 mm and z up to 300 mm should give planes through points at up to
     # 8 cm in radius and 30 cm in z.
-    solid = s.GenericPolyhedra("p", 0, 2 * np.pi, 6, [20, 80, 80, 20], [0, 0, 300, 300], geant4.Registry())
+    solid = s.GenericPolyhedra(
+        "p", 0, 2 * np.pi, 6, [20, 80, 80, 20], [0, 0, 300, 300], geant4.Registry()
+    )
     freg = fluka.FlukaRegistry()
     convert.geant42Fluka.geant4Polyhedra2Fluka(0, solid, flukaRegistry=freg)
     points = np.array([list(b.point) for b in freg.bodyDict.values()])

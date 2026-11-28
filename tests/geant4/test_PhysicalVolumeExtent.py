@@ -13,7 +13,9 @@ def test_pv_extent_matches_placed_mesh(scale):
     worldLV = geant4.LogicalVolume(world, "G4_Galactic", "wl", reg)
     box = geant4.solid.Box("bs", 100, 20, 10, reg)
     boxLV = geant4.LogicalVolume(box, "G4_Cu", "bl", reg)
-    pv = geant4.PhysicalVolume([0.3, 0.5, 0.7], [10, 20, 30], boxLV, "bp", worldLV, reg, scale=scale)
+    pv = geant4.PhysicalVolume(
+        [0.3, 0.5, 0.7], [10, 20, 30], boxLV, "bp", worldLV, reg, scale=scale
+    )
 
     verts = np.array(worldLV._getPhysicalDaughterMesh(pv).toVerticesAndPolygons()[0])
     lo, hi = pv.extent()

@@ -41,7 +41,9 @@ SOLIDS = {
     "Tubs": lambda r: s.Tubs("s", 0, 10, 20, 0, 2 * pi, r),
     "Tubs_rmin_phi": lambda r: s.Tubs("s", 5, 10, 20, 0.2, 1.5 * pi, r),
     "CutTubs": lambda r: s.CutTubs("s", 0, 10, 20, 0, 2 * pi, [0, -0.7, -0.71], [0.7, 0, 0.71], r),
-    "CutTubs_rmin_phi": lambda r: s.CutTubs("s", 5, 10, 20, 0.2, 1.5 * pi, [0, -0.7, -0.71], [0.7, 0, 0.71], r),
+    "CutTubs_rmin_phi": lambda r: s.CutTubs(
+        "s", 5, 10, 20, 0.2, 1.5 * pi, [0, -0.7, -0.71], [0.7, 0, 0.71], r
+    ),
     "Cons": lambda r: s.Cons("s", 0, 10, 0, 5, 20, 0, 2 * pi, r),
     "Cons_rmin_phi": lambda r: s.Cons("s", 2, 10, 1, 5, 20, 0.2, 1.5 * pi, r),
     "Para": lambda r: s.Para("s", 10, 20, 30, 0.2, 0.3, 0.4, r),
@@ -53,13 +55,23 @@ SOLIDS = {
     "Torus": lambda r: s.Torus("s", 0, 5, 30, 0, 2 * pi, r),
     "Torus_rmin_phi": lambda r: s.Torus("s", 2, 5, 30, 0.2, 1.5 * pi, r),
     "Polycone": lambda r: s.Polycone("s", 0, 2 * pi, [0, 10, 30], [0, 0, 0], [5, 8, 8], r),
-    "Polycone_rmin_phi": lambda r: s.Polycone("s", 0.2, 1.5 * pi, [0, 10, 30], [2, 2, 3], [5, 8, 8], r),
+    "Polycone_rmin_phi": lambda r: s.Polycone(
+        "s", 0.2, 1.5 * pi, [0, 10, 30], [2, 2, 3], [5, 8, 8], r
+    ),
     "GenericPolycone": lambda r: s.GenericPolycone("s", 0, 2 * pi, [2, 8, 8, 2], [0, 0, 30, 30], r),
-    "GenericPolycone_phi": lambda r: s.GenericPolycone("s", 0.2, 1.5 * pi, [2, 8, 8, 2], [0, 0, 30, 30], r),
+    "GenericPolycone_phi": lambda r: s.GenericPolycone(
+        "s", 0.2, 1.5 * pi, [2, 8, 8, 2], [0, 0, 30, 30], r
+    ),
     "Polyhedra": lambda r: s.Polyhedra("s", 0, 2 * pi, 6, 2, [0, 20], [0, 0], [10, 10], r),
-    "Polyhedra_rmin_phi": lambda r: s.Polyhedra("s", 0.2, 1.5 * pi, 6, 2, [0, 20], [2, 3], [10, 10], r),
-    "GenericPolyhedra": lambda r: s.GenericPolyhedra("s", 0, 2 * pi, 6, [2, 8, 8, 2], [0, 0, 30, 30], r),
-    "GenericPolyhedra_phi": lambda r: s.GenericPolyhedra("s", 0.2, 1.5 * pi, 6, [2, 8, 8, 2], [0, 0, 30, 30], r),
+    "Polyhedra_rmin_phi": lambda r: s.Polyhedra(
+        "s", 0.2, 1.5 * pi, 6, 2, [0, 20], [2, 3], [10, 10], r
+    ),
+    "GenericPolyhedra": lambda r: s.GenericPolyhedra(
+        "s", 0, 2 * pi, 6, [2, 8, 8, 2], [0, 0, 30, 30], r
+    ),
+    "GenericPolyhedra_phi": lambda r: s.GenericPolyhedra(
+        "s", 0.2, 1.5 * pi, 6, [2, 8, 8, 2], [0, 0, 30, 30], r
+    ),
     "EllipticalTube": lambda r: s.EllipticalTube("s", 10, 5, 15, r),
     "Ellipsoid": lambda r: s.Ellipsoid("s", 10, 5, 15, -100, 100, r),
     "Ellipsoid_cut": lambda r: s.Ellipsoid("s", 10, 5, 15, -5, 10, r),
@@ -75,8 +87,12 @@ SOLIDS = {
     "TwistedTrd": lambda r: s.TwistedTrd("s", 0.5, 10, 20, 30, 40, 50, r),
     "TwistedTrap": lambda r: s.TwistedTrap("s", 0.5, 40, 0.1, 0.2, 10, 8, 12, 20, 16, 24, 0.1, r),
     "TwistedTubs": lambda r: s.TwistedTubs("s", 5, 10, 20, 1.5 * pi, 0.5, r),
-    "GenericTrap": lambda r: s.GenericTrap("s", -5, -5, -5, 5, 5, 5, 5, -5, -10, -10, -10, 10, 10, 10, 10, -10, 15, r),
-    "GenericTrap_twisted": lambda r: s.GenericTrap("s", -5, -5, -5, 5, 5, 5, 5, -5, -10, -8, -8, 10, 10, 8, 8, -10, 15, r),
+    "GenericTrap": lambda r: s.GenericTrap(
+        "s", -5, -5, -5, 5, 5, 5, 5, -5, -10, -10, -10, 10, 10, 10, 10, -10, 15, r
+    ),
+    "GenericTrap_twisted": lambda r: s.GenericTrap(
+        "s", -5, -5, -5, 5, 5, 5, 5, -5, -10, -8, -8, 10, 10, 8, 8, -10, 15, r
+    ),
     "TessellatedSolid": _tessellated,
     "Scaled": lambda r: s.Scaled("s", s.Orb("o", 10, r), 1, 2, 0.5, r),
     "Union": _boolean(s.Union),
