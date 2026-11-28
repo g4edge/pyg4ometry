@@ -378,3 +378,4 @@ def test_solid_mesh_extent_analytic(name):
     tol = (exact if rtol == exact else curvedExtent) * np.abs(pts).max()
     assert verts.min(axis=0) == pytest.approx(pts.min(axis=0), abs=tol)
     assert verts.max(axis=0) == pytest.approx(pts.max(axis=0), abs=tol)
+
