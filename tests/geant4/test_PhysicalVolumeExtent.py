@@ -5,7 +5,7 @@ from pyg4ometry import geant4
 
 
 @pytest.mark.parametrize("scale", [None, [-1, 1, 1]])
-def test_pv_extent_matches_placed_mesh(scale, plot_it=False):
+def test_pv_extent_matches_placed_mesh(scale):
     # For a box the extent of the placed solid is exactly the bounds of its placed mesh, so
     # the two must agree for an arbitrary rotation and a reflection.
     reg = geant4.Registry()
@@ -43,8 +43,8 @@ def test_pv_extent_matches_placed_mesh(scale, plot_it=False):
         ax_xz.set_xlabel("X (mm)")
         ax_xz.set_ylabel("Z (mm)")
 
-    if plot_it:
-        plot()
+    #if plot_it:
+    #    plot()
 
     assert lo == pytest.approx(verts.min(axis=0))
     assert hi == pytest.approx(verts.max(axis=0))
