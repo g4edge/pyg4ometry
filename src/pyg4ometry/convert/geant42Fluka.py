@@ -989,12 +989,12 @@ def geant4Material2Fluka(
             flukaShortName = freg._getNextElementName()
 
         if g4material.type == "element-simple":
-            atomicMass = None if useFlukaBuiltInElements else g4material.A
+            # The atomic mass is omitted so FLUKA uses its natural value for this Z, as
+            # FLUKA 4-5 aborts if it is set manually (WHAT(2)) unless forced as negative.
             mat = _fluka.Material(
                 flukaShortName,
                 g4material.Z,
                 _nistElementDensity(g4material.Z),
-                atomicMass,
                 pressure=pressure,
                 flukaregistry=freg,
                 comment="element-simple: " + g4MaterialName,
