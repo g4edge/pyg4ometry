@@ -1,5 +1,5 @@
 from .. import transformation as _transformation
-from .. import gdml.Units as _Units
+from ..gdml import Units as _Units
 from .. import geant4 as _geant4
 from .. import fluka as _fluka
 from .. import pycgal as _pycgal
@@ -47,7 +47,7 @@ def geant4Reg2FlukaReg(
     freg = geant4MaterialDict2Fluka(
         greg.materialDict, freg, useFlukaBuiltInMaterials, useFlukaBuiltInElements
     )
-    freg = geant4Logical2Fluka(logi, freg, bakeTransforms))
+    freg = geant4Logical2Fluka(logi, freg, bakeTransforms)
 
     return freg
 
