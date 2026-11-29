@@ -819,9 +819,7 @@ def geant4MaterialDict2Fluka(
     """
     for name, g4material in g4materialDict.items():
         if isinstance(g4material, _geant4.Material):
-            geant4Material2Fluka(
-                g4material, freg, None, useFlukaBuiltInMaterials, useFlukaBuiltInElements
-            )
+            geant4Material2Fluka(g4material, freg, useFlukaBuiltInMaterials, useFlukaBuiltInElements)
         # else _geant4.Element or _geant4.Isotope aren't explicitly converted
         # at this high level but only as dependencies of materials
     return freg
@@ -842,10 +840,14 @@ def _getPressureFromMaterialInAtmospheres(g4material):
     return pressure * _Units.unit(pressureUnit) / _Units.unit("atmosphere")
 
 
+def _nistElementDensity(z):
+    """Return the natural density in g/cm3 of the element with atomic number z from the NIST table."""
+    return _geant4.nist_materials_name_lookup(_geant4.nist_materials_z_lookup(z))["density"]
+
+
 def geant4Material2Fluka(
     g4material,
     freg,
-    suggestedDensity=None,
     useFlukaBuiltInMaterials=True,
     useFlukaBuiltInElements=True,
     elementParentMaterial=None,
@@ -857,8 +859,6 @@ def geant4Material2Fluka(
     :type g4material: pyg4ometry.geant4._Material.Material, pyg4ometry.geant4._Material.Element, pyg4ometry.geant4._Material.Isotope
     :param freg: FLUKA registry object
     :type freg: pyg4ometry.fluka.fluka_registry.Registry
-    :param suggestedDensity: optional override density for a material
-    :type suggestedDensity: None, float (g/cm3)
     :param useFlukaBuiltInElements: whether to substitute elements for FLUKA built-in ones
     :type useFlukaBuiltInElements: Bool
     """
@@ -894,7 +894,6 @@ def geant4Material2Fluka(
                 return geant4Material2Fluka(
                     matOrElement,
                     freg,
-                    fullMaterial.density,
                     useFlukaBuiltInMaterials,
                     useFlukaBuiltInElements,
                     elementParentMaterial=fullMaterial,
@@ -906,7 +905,6 @@ def geant4Material2Fluka(
                 return geant4Material2Fluka(
                     matOrElement,
                     freg,
-                    matOrElement.density,
                     useFlukaBuiltInMaterials,
                     useFlukaBuiltInElements,
                 )
@@ -937,11 +935,11 @@ def geant4Material2Fluka(
                 fm = geant4Material2Fluka(
                     comp[0],
                     freg,
-                    g4material.density,
                     useFlukaBuiltInMaterials,
                     useFlukaBuiltInElements,
                 )
-                if singleComponent:
+                # Only alias if the density matches, otherwise define a compound with the right density.
+                if singleComponent and fm.density == g4material.density:
                     freg.addMaterialAlias(fm, g4MaterialName)
                     return fm
 
@@ -982,6 +980,8 @@ def geant4Material2Fluka(
 
         pressure = _getPressureFromMaterialInAtmospheres(elementParentMaterial)
 
+        # Elements and isotopes are defined once and reused, so use the natural element density.
+        # FLUKA ignores component densities in atom or mass fraction compounds, but needs a value.
         # Use the G4 name for elements as we won't have duplicates, and it makes it more readable,
         # and they are short enough for elements always to fit within the 8 character limit.
         if g4MaterialName.startswith("G4_") and len(g4MaterialName) < 8:
@@ -994,7 +994,7 @@ def geant4Material2Fluka(
             mat = _fluka.Material(
                 flukaShortName,
                 g4material.Z,
-                suggestedDensity,
+                _nistElementDensity(g4material.Z),
                 atomicMass,
                 pressure=pressure,
                 flukaregistry=freg,
@@ -1014,7 +1014,6 @@ def geant4Material2Fluka(
                 fi = geant4Material2Fluka(
                     iso[0],
                     freg,
-                    suggestedDensity,
                     useFlukaBuiltInMaterials,
                     useFlukaBuiltInElements,
                 )
@@ -1031,7 +1030,7 @@ def geant4Material2Fluka(
             flukaComposition = list(zip(flukaComponents, flukaComponentFractions))
             mat = _fluka.Compound(
                 flukaShortName,
-                suggestedDensity,
+                _nistElementDensity(g4material.components[0][0].Z),
                 flukaComposition,
                 fractionType="atomic",
                 pressure=pressure,
@@ -1048,7 +1047,7 @@ def geant4Material2Fluka(
         fi = _fluka.Material(
             flukaShortName,
             g4material.Z,
-            suggestedDensity,
+            _nistElementDensity(g4material.Z),
             flukaregistry=freg,
             massNumber=g4material.N,
             comment="isotope: " + g4MaterialName,
