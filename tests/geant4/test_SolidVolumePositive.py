@@ -31,7 +31,7 @@ def _boolean(cls):
 def _multiUnion(r):
     b1 = s.Box("b1", 20, 20, 20, r)
     b2 = s.Box("b2", 10, 10, 10, r)
-    return s.MultiUnion("s", [b1, b2], [[[0, 0, 0], [0, 0, 0]], [[0, 0, 0], [30, 0, 0]]], r)
+    return s.MultiUnion("s", [b1, b2], [[[0, 0, 0], [0, 0, 0]], [[0, 0, 0], [10, 0, 0]]], r)
 
 
 # Each entry builds one solid in a fresh registry. Variants with phi segments, inner radii

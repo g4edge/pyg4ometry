@@ -54,7 +54,7 @@ def _boolean(cls):
 def _multiUnion(r):
     b1 = s.Box("b1", 20, 20, 20, r)
     b2 = s.Box("b2", 10, 10, 10, r)
-    return s.MultiUnion("s", [b1, b2], [[[0, 0, 0], [0, 0, 0]], [[0, 0, 0], [30, 0, 0]]], r)
+    return s.MultiUnion("s", [b1, b2], [[[0, 0, 0], [0, 0, 0]], [[0, 0, 0], [10, 0, 0]]], r)
 
 
 def _genericTrapVolume(bot, top, length):
@@ -310,7 +310,7 @@ cases = {
     "Union": (_boolean(s.Union), 20**3 + 10**3 - 5 * 10 * 10, exact),
     "Subtraction": (_boolean(s.Subtraction), 20**3 - 5 * 10 * 10, exact),
     "Intersection": (_boolean(s.Intersection), 5 * 10 * 10, exact),
-    "MultiUnion": (_multiUnion, 20**3 + 10**3, exact),
+    "MultiUnion": (_multiUnion, 20**3 + 10**3 - 5 * 10 * 10, exact),
 }
 
 
@@ -367,7 +367,7 @@ extents = {
     "Union": [[-10, -10, -10], [15, 10, 10]],
     "Subtraction": [[-10, -10, -10], [10, 10, 10]],
     "Intersection": [[5, -5, -5], [10, 5, 5]],
-    "MultiUnion": [[-10, -10, -10], [35, 10, 10]],
+    "MultiUnion": [[-10, -10, -10], [15, 10, 10]],
 }
 
 
