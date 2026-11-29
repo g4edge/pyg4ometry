@@ -845,6 +845,15 @@ def _nistElementDensity(z):
     return _geant4.nist_materials_name_lookup(_geant4.nist_materials_z_lookup(z))["density"]
 
 
+def _builtInMaterial(g4MaterialName, freg):
+    """Return the registry's predefined FLUKA material for a Geant4 name and alias the name to it."""
+    # Reuse the predefined instance as it carries the density, Z and A, and may be
+    # shared by several Geant4 names (e.g. a single-component alias).
+    mat = freg._predefinedMaterials[_G4_MATERIALS_TO_FLUKA_BUILTIN[g4MaterialName]]
+    freg.addMaterialAlias(mat, g4MaterialName)
+    return mat
+
+
 def geant4Material2Fluka(
     g4material,
     freg,
@@ -871,12 +880,7 @@ def geant4Material2Fluka(
     if isinstance(g4material, _geant4.Material):
         # built-in, none, nist, arbitrary, simple, composite
         if useFlukaBuiltInMaterials and g4MaterialName in _G4_MATERIALS_TO_FLUKA_BUILTIN:
-            mat = _fluka.BuiltIn(
-                _G4_MATERIALS_TO_FLUKA_BUILTIN[g4MaterialName],
-                flukaregistry=freg,
-                longName=g4MaterialName,
-            )
-            return mat
+            return _builtInMaterial(g4MaterialName, freg)
 
         elif g4material.type == "none":
             msg = "Cannot have material with none type"
@@ -971,12 +975,7 @@ def geant4Material2Fluka(
         if useFlukaBuiltInElements and g4MaterialName in _G4_MATERIALS_TO_FLUKA_BUILTIN:
             # some basic elements are defined as materials, and we have a
             # map of them such as G4_He -> HELIUM
-            mat = _fluka.BuiltIn(
-                _G4_MATERIALS_TO_FLUKA_BUILTIN[g4MaterialName],
-                flukaregistry=freg,
-                longName=g4MaterialName,
-            )
-            return mat
+            return _builtInMaterial(g4MaterialName, freg)
 
         pressure = _getPressureFromMaterialInAtmospheres(elementParentMaterial)
 
