@@ -43,7 +43,7 @@ def test_pv_extent_matches_placed_mesh(scale):
         ax_xz.set_xlabel("X (mm)")
         ax_xz.set_ylabel("Z (mm)")
 
-    #if plot_it:
+    # if plot_it:
     #    plot()
 
     assert lo == pytest.approx(verts.min(axis=0))
