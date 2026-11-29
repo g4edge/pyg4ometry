@@ -11,6 +11,9 @@ pi = np.pi
 # a modest nslice / nstack, so their meshes are inscribed and a few percent smaller.
 exact = 1e-6
 curved = 0.04
+# Twisted solids are faceted only by their twisted sides, which are nearly flat at the default
+# nstack, so a coarse default shows up as a larger error.
+twisted = 0.005
 # Faceting moves the extent of curved solids inwards by less than this fraction of their size.
 curvedExtent = 0.01
 
@@ -112,16 +115,23 @@ def _trap(dz, theta, phi, dy1, dx1, dx2, alp1, dy2, dx3, dx4, alp2):
     return pts
 
 
-def _twisted(dx1, dx2, dy1, dy2, dz, twist):
-    # Corners of a rectangular cross-section, with half lengths varying linearly in z, rotated
-    # from -twist / 2 to +twist / 2. Sampled densely as the extremes can lie between the ends.
+def _twisted(twist, dz, theta, phi, dy1, dx1, dx2, dy2, dx3, dx4, alp):
+    # Corners of a G4TwistedTrap from its half lengths, as read from GDML. The trapezoid is sheared
+    # by y tan(alp), rotated from -twist / 2 to +twist / 2 and its centre moved to
+    # z tan(theta) (cos(phi), sin(phi)). Sampled densely as the extremes can lie between the ends.
     pts = []
+    ta = np.tan(alp)
     for t in np.linspace(0, 1, 1001):
-        dx, dy, a = dx1 + t * (dx2 - dx1), dy1 + t * (dy2 - dy1), twist * (t - 0.5)
-        for x, y in ((-dx, -dy), (-dx, dy), (dx, dy), (dx, -dy)):
-            pts.append(
-                [x * np.cos(a) - y * np.sin(a), x * np.sin(a) + y * np.cos(a), -dz + 2 * dz * t]
-            )
+        z, a = -dz + 2 * dz * t, twist * (t - 0.5)
+        dy, dxl, dxh = dy1 + t * (dy2 - dy1), dx1 + t * (dx3 - dx1), dx2 + t * (dx4 - dx2)
+        cx, cy = z * np.tan(theta) * np.cos(phi), z * np.tan(theta) * np.sin(phi)
+        for x, y in (
+            (-dy * ta - dxl, -dy),
+            (-dy * ta + dxl, -dy),
+            (dy * ta + dxh, dy),
+            (dy * ta - dxh, dy),
+        ):
+            pts.append([x * np.cos(a) - y * np.sin(a) + cx, x * np.sin(a) + y * np.cos(a) + cy, z])
     return pts
 
 
@@ -271,17 +281,17 @@ cases = {
         exact,
     ),
     # Twisting rotates each cross-section without changing its area. The side faces are curved.
-    "TwistedBox": (lambda r: s.TwistedBox("s", 0.5, 10, 20, 30, r), 10 * 20 * 30, curved),
+    "TwistedBox": (lambda r: s.TwistedBox("s", 0.5, 10, 20, 30, r), 10 * 20 * 30, twisted),
     "TwistedTrd": (
         lambda r: s.TwistedTrd("s", 0.5, 10, 20, 30, 40, 50, r),
         _simpson(50, 10 * 30, 15 * 35, 20 * 40),
-        curved,
+        twisted,
     ),
     # GDML full lengths: dz = 40, dy1 = 10, dx1 = 8, dx2 = 12, dy2 = 20, dx3 = 16, dx4 = 24.
     "TwistedTrap": (
         lambda r: s.TwistedTrap("s", 0.5, 40, 0.1, 0.2, 10, 8, 12, 20, 16, 24, 0.1, r),
         _simpson(40, 10 * (8 + 12) / 2, 15 * (12 + 18) / 2, 20 * (16 + 24) / 2),
-        curved,
+        twisted,
     ),
     # dz is the half length. Vertices 1-4 are at -dz and 5-8 at +dz.
     "GenericTrap": (
@@ -316,7 +326,6 @@ cases = {
 
 # Points whose bounding box is the analytic extent of each solid in cases, in mm. The volume is
 # insensitive to swapped ends, mirroring, shears and phi rotations, whereas the extent is not.
-# TwistedTrap is omitted as the twist and the theta / phi tilt combine in a non-trivial way.
 _cutZ = 10 + 10 * 0.7 / 0.71  # Highest point of the cut planes, at the edge of the tube.
 extents = {
     "Box": [[-5, -10, -15], [5, 10, 15]],
@@ -359,8 +368,9 @@ extents = {
     "Tet": [[0, 0, 0], [10, 20, 30]],
     "TessellatedSolid": [[0, 0, 0], [10, 20, 30]],
     "ExtrudedSolid": [[0, 0, -15], [10, 20, 15]],
-    "TwistedBox": _twisted(5, 5, 10, 10, 15, 0.5),
-    "TwistedTrd": _twisted(5, 10, 15, 20, 25, 0.5),
+    "TwistedBox": _twisted(0.5, 15, 0, 0, 10, 5, 5, 10, 5, 5, 0),
+    "TwistedTrd": _twisted(0.5, 25, 0, 0, 15, 5, 5, 20, 10, 10, 0),
+    "TwistedTrap": _twisted(0.5, 20, 0.1, 0.2, 5, 4, 6, 10, 8, 12, 0.1),
     "GenericTrap": [[-10, -10, -15], [10, 10, 15]],
     "GenericTrap_twisted": [[-10, -10, -15], [10, 10, 15]],
     "Scaled": [[-10, -20, -5], [10, 20, 5]],
