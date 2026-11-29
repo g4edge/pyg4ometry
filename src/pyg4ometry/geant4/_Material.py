@@ -184,9 +184,9 @@ def nist_element_2geant4Element(name, reg=None):
         result.Z = z
         return result
     else:
-        singleIsotope = isotopes[0]
-        nNucleons = singleIsotope[0]
-        result = ElementSimple(name, name.replace("G4_", ""), z, nNucleons, reg)
+        # A is the molar mass in g/mole, not the number of nucleons.
+        molarMass = isotopes[0][1]
+        result = ElementSimple(name, name.replace("G4_", ""), z, molarMass, reg)
         return result
 
 
