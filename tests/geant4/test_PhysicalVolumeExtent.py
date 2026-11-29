@@ -48,3 +48,5 @@ def test_pv_extent_matches_placed_mesh(scale, plot_it=False):
 
     assert lo == pytest.approx(verts.min(axis=0))
     assert hi == pytest.approx(verts.max(axis=0))
+
+    
