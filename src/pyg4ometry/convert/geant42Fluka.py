@@ -827,29 +827,19 @@ def geant4MaterialDict2Fluka(
     return freg
 
 
-def _pressurePascalToAtmospheres(pressurePascal):
-    if pressurePascal:
-        result = pressurePascal / 101325.0
-        return result
-    else:
-        return pressurePascal  # could be None, so pass through
-
-
 def _getPressureFromMaterialInAtmospheres(g4material):
     """
-    Ultimately, the parent material to an element may be optional, so
-    have to tolerate None here and in that case or in the case of a solid
-    there isn't a pressure, so we can return None.
+    Return the pressure of a gas material in atm, or None if not a gas,
+    no pressure is set or no material is given.
     """
-    if not g4material:
+    if not g4material or g4material.state != "gas":
         return None
-    pressure = None
-    if g4material.state == "gas":
-        pressure = g4material.state_variables["pressure"]
-        pressureUnit = g4material.state_variables["pressure_unit"]
-        pressure *= _Units.unit(pressureUnit)
-        pressure = _pressurePascalToAtmospheres(pressure)
-    return pressure
+    pressure = g4material.state_variables["pressure"]
+    if pressure is None:
+        return None
+    # Convert to internal units, then to atm as required by FLUKA MAT-PROP.
+    pressureUnit = g4material.state_variables["pressure_unit"]
+    return pressure * _Units.unit(pressureUnit) / _Units.unit("atmosphere")
 
 
 def geant4Material2Fluka(
