@@ -81,33 +81,33 @@ class FlukaRegistry:
         """
         This increments the internal counter.
         """
-        name = "M" + f"{self._iMaterial:07}"
-        self._iMaterial += 1
         if self._iMaterial > 9999999:
             msg = "Over 9999999 materials defined which is the limit of the naming convention."
             raise ValueError(msg)
+        name = "M" + f"{self._iMaterial:07}"
+        self._iMaterial += 1
         return name
 
     def _getNextElementName(self):
         """
         This increments the internal counter.
         """
-        name = "ME" + f"{self._iElement:04}"
-        self._iElement += 1
-        if self._iMaterial > 9999:
+        if self._iElement > 9999:
             msg = "Over 9999 elements defined which is the limit of the naming convention."
             raise ValueError(msg)
+        name = "ME" + f"{self._iElement:04}"
+        self._iElement += 1
         return name
 
     def _getNextIsotopeName(self):
         """
         This increments the internal counter.
         """
-        name = "MI" + f"{self._iIsotope:03}"
-        self._iIsotope += 1
-        if self._iMaterial > 999:
+        if self._iIsotope > 999:
             msg = "Over 999 isotopes defined which is the limit of the naming convention."
             raise ValueError(msg)
+        name = "MI" + f"{self._iIsotope:03}"
+        self._iIsotope += 1
         return name
 
     def addBody(self, body):
