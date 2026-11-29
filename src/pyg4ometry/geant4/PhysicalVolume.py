@@ -119,15 +119,12 @@ class PhysicalVolume:
     def extent(self, includeBoundingSolid=True):
         _log.debug(f"PhysicalVolume.extent> {self.name}")
 
-        # The PV rotation is passive as in Geant4, so the inverse places the daughter. Scale is
-        # applied after rotation, as in LogicalVolume._getPhysicalDaughterMesh.
-        mat = _np.array(_trans.tbxyz2matrix(self.rotation.eval())).T
+        dvmrot = _np.array(_trans.tbxyz2matrix(self.rotation.eval()))
         if self.scale:
-            mat = _np.diag(self.scale.eval()) @ mat
-        tra = _np.array(self.position.eval())
+            dvmrot = dvmrot @ _np.diag(self.scale.eval())
+        dvtra = _np.array(self.position.eval())
 
-        # Transform all 8 corners of the daughter extent, as two opposite corners alone do not
-        # bound a rotated box.
+        # Transform all 8 corners of the daughter extent
         [vMin, vMax] = self.logicalVolume.extent(includeBoundingSolid)
         corners = _np.array(
             [
@@ -137,7 +134,7 @@ class PhysicalVolume:
                 for z in (vMin[2], vMax[2])
             ]
         )
-        placed = corners @ mat.T + tra
+        placed = corners @ dvmrot + dvtra
 
         return [list(placed.min(axis=0)), list(placed.max(axis=0))]
 
