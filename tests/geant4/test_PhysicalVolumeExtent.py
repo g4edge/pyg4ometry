@@ -23,7 +23,7 @@ def test_pv_extent_matches_placed_mesh(scale, plot_it=False):
     def plot():
         import matplotlib.pyplot as plt
 
-        f, [ax_xy, ax_xz] = plt.subplots(1, 2, figsize=(10, 5))
+        _, [ax_xy, ax_xz] = plt.subplots(1, 2, figsize=(10, 5))
         ax_xy.plot(verts[:, 0], verts[:, 1], ".")
         ax_xz.plot(verts[:, 0], verts[:, 2], ".")
 
