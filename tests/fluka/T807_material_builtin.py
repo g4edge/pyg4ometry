@@ -29,7 +29,7 @@ def Test(vis=False, interactive=False):
     freg.addMaterialAssignments("TUNGSTEN", boxRegion)
 
     # test we have correctly identified it as builtin
-    m = freg.materials[freg.assignmas[boxRegion.name]]
+    m = freg.materials[freg.assignmas[boxRegion.name][0]]
     print(m)
     print(type(m))
     assert type(m) == pyg4ometry.fluka.material.BuiltIn
