@@ -91,10 +91,6 @@ def test_nistElementWithoutBuiltInEquivalent():
     assert fm.name == "G4_Li"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Converted BuiltIn has no density, so density-matched aliasing never happens.",
-)
 def test_nistObjectFromTableMatchesPredefined():
     # nist_material_2geant4Material gives a "composite" rather than "nist" material.
     fm, _ = _convert(_g4.nist_material_2geant4Material("G4_Fe"))
@@ -176,12 +172,11 @@ def test_simpleMaterial():
     assert freg.materialLong2ShortName["myIron"] == fm.name
 
 
-@pytest.mark.xfail(
-    strict=True, reason="The user atomic weight of a 'simple' material is dropped."
-)
-def test_simpleMaterialAtomicMass():
+def test_simpleMaterialAtomicMassOmitted():
+    # FLUKA uses its natural atomic weight, as setting WHAT(2) aborts in FLUKA 4-5.
     fm, _ = _convert(_g4.MaterialSingleElement("myIron", 26, 55.85, 7.0))
-    assert fm.atomicMass == pytest.approx(55.85)
+    assert fm.atomicMass is None
+    assert fm.toCards()[0].what2 is None
 
 
 def test_compositeByAtoms():
@@ -202,13 +197,11 @@ def test_compositeByMass():
     assert compoundCard.what1 == pytest.approx(-0.112)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="element-simple passes atomic mass into the massNumber argument.",
-)
-def test_userElementAtomicMassKeptWithoutBuiltIns():
+def test_elementAtomicMassOmitted():
+    # FLUKA uses its natural atomic weight, as setting WHAT(2) aborts in FLUKA 4-5.
     fm, _ = _convert(_waterFromUserElements(), elements=False)
-    assert [m.atomicMass for m, _ in fm.fractions] == pytest.approx([1.008, 16.0])
+    assert [m.atomicMass for m, _ in fm.fractions] == [None, None]
+    assert [m.massNumber for m, _ in fm.fractions] == [None, None]
 
 
 def test_userElementNamesAreSequential():
@@ -296,10 +289,6 @@ def test_elementDensityIsNaturalDensity():
     assert direct.density == pytest.approx(0.534)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Converted BuiltIn has no density, so density-matched aliasing never happens.",
-)
 def test_singleComponentSameDensityIsAliased():
     iron = _g4.MaterialCompound("myIron", 7.874, 1)
     iron.add_element_massfraction(_g4.nist_element_2geant4Element("G4_Fe"), 1.0)
