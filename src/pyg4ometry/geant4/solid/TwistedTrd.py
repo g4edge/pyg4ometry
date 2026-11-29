@@ -66,7 +66,7 @@ class TwistedTrd(_SolidBase, _TwistedSolid):
         self.pDz = pDz
         self.lunit = lunit
         self.aunit = aunit
-        self.nstack = nstack if nstack else _config.SolidDefaults.TwistedTrap.nstack
+        self.nstack = nstack if nstack else _config.SolidDefaults.TwistedTrd.nstack
         self.refine = refine
 
         self.dependents = []
