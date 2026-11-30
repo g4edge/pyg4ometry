@@ -594,7 +594,7 @@ class Region(vis.ViewableMixin):
             m = z.mesh()
             if m.vertexCount() != 0:
                 zones.append(z)
-        #print("removeNullZones", len(self.zones), len(zones))
+        # print("removeNullZones", len(self.zones), len(zones))
         self.zones = zones
 
     def convertToDNF(self, fluka_registry):

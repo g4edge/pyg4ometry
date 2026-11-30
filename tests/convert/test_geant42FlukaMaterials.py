@@ -50,9 +50,7 @@ def test_nistSubstitutedByBuiltIn(g4name, flukaName):
 
 
 def test_nistCompoundFullExpansion():
-    fm, _ = _convert(
-        _g4.MaterialPredefined("G4_WATER"), materials=False, elements=False
-    )
+    fm, _ = _convert(_g4.MaterialPredefined("G4_WATER"), materials=False, elements=False)
     assert isinstance(fm, Compound)
     assert fm.density == pytest.approx(1.0)
     assert fm.fractionType == "mass"
@@ -149,13 +147,9 @@ def test_solidHasNoPressure():
     assert fm.pressure is None
 
 
-@pytest.mark.xfail(
-    strict=True, reason="Pressure is not converted for 'simple' materials."
-)
+@pytest.mark.xfail(strict=True, reason="Pressure is not converted for 'simple' materials.")
 def test_simpleGasPressure():
-    gas = _g4.MaterialSingleElement(
-        "myHe", 2, 4.0026, 0.0002, state="gas", pressure=2 * 101325
-    )
+    gas = _g4.MaterialSingleElement("myHe", 2, 4.0026, 0.0002, state="gas", pressure=2 * 101325)
     fm, _ = _convert(gas)
     assert fm.pressure == pytest.approx(2.0)
 
@@ -321,9 +315,7 @@ def test_singleComponentDifferentDensityOfMaterial():
 
 def test_singleComponentSameDensityDifferentPressure():
     air = _g4.nist_material_2geant4Material("G4_AIR")
-    otherAir = _g4.MaterialCompound(
-        "otherAir", 0.00120479, 1, state="gas", pressure=2 * 101325
-    )
+    otherAir = _g4.MaterialCompound("otherAir", 0.00120479, 1, state="gas", pressure=2 * 101325)
     otherAir.add_material(air, 1.0)
     fm, _ = _convert(otherAir)
     assert fm.pressure == pytest.approx(2.0)
@@ -347,9 +339,7 @@ def test_arbitraryMaterialRaises():
 def test_tooManyComponentsRaises():
     mat = _g4.MaterialCompound("many", 1.0, 81)
     for i in range(81):
-        mat.add_element_massfraction(
-            _g4.ElementSimple(f"el{i}", "H", 1, 1.008), 1.0 / 81
-        )
+        mat.add_element_massfraction(_g4.ElementSimple(f"el{i}", "H", 1, 1.008), 1.0 / 81)
     with pytest.raises(ValueError, match="80 components"):
         _convert(mat)
 
@@ -357,9 +347,7 @@ def test_tooManyComponentsRaises():
 def test_eightyComponentsAccepted():
     mat = _g4.MaterialCompound("many", 1.0, 80)
     for i in range(80):
-        mat.add_element_massfraction(
-            _g4.ElementSimple(f"el{i}", "H", 1, 1.008), 1.0 / 80
-        )
+        mat.add_element_massfraction(_g4.ElementSimple(f"el{i}", "H", 1, 1.008), 1.0 / 80)
     fm, _ = _convert(mat, elements=False)
     assert len(fm.fractions) == 80
 

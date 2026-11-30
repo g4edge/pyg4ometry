@@ -20,7 +20,11 @@ from ..fluka.body import *
 
 
 def geant4Reg2FlukaReg(
-    greg, logicalVolumeName="", bakeTransforms=False, useFlukaBuiltInMaterials=True, useFlukaBuiltInElements=True
+    greg,
+    logicalVolumeName="",
+    bakeTransforms=False,
+    useFlukaBuiltInMaterials=True,
+    useFlukaBuiltInElements=True,
 ):
     """
     Convert a Geant4 model to a FLUKA one. This is done by handing over a complete
@@ -819,7 +823,9 @@ def geant4MaterialDict2Fluka(
     """
     for name, g4material in g4materialDict.items():
         if isinstance(g4material, _geant4.Material):
-            geant4Material2Fluka(g4material, freg, useFlukaBuiltInMaterials, useFlukaBuiltInElements)
+            geant4Material2Fluka(
+                g4material, freg, useFlukaBuiltInMaterials, useFlukaBuiltInElements
+            )
         # else _geant4.Element or _geant4.Isotope aren't explicitly converted
         # at this high level but only as dependencies of materials
     return freg
