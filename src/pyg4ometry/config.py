@@ -101,7 +101,7 @@ class SolidDefaults:
         nstack = 20
 
     class TwistedTrap:
-        nstack = 3
+        nstack = 20
 
     class TwistedTrd:
         nstack = 20
