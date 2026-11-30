@@ -332,6 +332,14 @@ class RPP(BodyMixin):
         )
 
     def _transform(self, rotation=[[1, 0, 0], [0, 1, 0], [0, 0, 1]], translation=[0, 0, 0]):
+        """
+        Transform (rotate and translate) body
+
+        :param rotation: rotation matrix(3,3) to apply to body
+        :type scale: np.array
+        :param translation: translation matrix(3) to apply to body
+        :type scale: np.array
+        """
 
         # RPP -> BOX
         rotation = np.array(rotation)
@@ -366,12 +374,26 @@ class RPP(BodyMixin):
             return BOX(self.name, v, hxp, hyp, hzp)
 
     def _centreTranslation(self):
+        """
+        Translation to centre body on origin
+        """
+
         return -(self.lower + self.upper) / 2.0
 
     def _axisAlignRotation(self):
+        """
+        Rotation matrix to axis align body
+        """
+
         return np.eye(3)
 
     def _scale(self, scale):
+        """
+        Scale the body
+
+        :param scale: scale to apply to body
+        :type scale: float
+        """
         self.lower = self.lower * scale
         self.upper = self.upper * scale
 
@@ -502,6 +524,14 @@ class BOX(BodyMixin):
         )
 
     def _transform(self, rotation=[[1, 0, 0], [0, 1, 0], [0, 0, 1]], translation=[0, 0, 0]):
+        """
+        Transform (rotate and translate) body
+
+        :param rotation: rotation matrix(3,3) to apply to body
+        :type scale: np.array
+        :param translation: translation matrix(3) to apply to body
+        :type scale: np.array
+        """
 
         # BOX -> BOX
         rotation = np.array(rotation)
@@ -515,9 +545,17 @@ class BOX(BodyMixin):
         return BOX(self.name, vp, hxp, hyp, hzp)
 
     def _centreTranslation(self):
+        """
+        Translation to centre body on origin
+        """
+
         return -(self.vertex + (self.edge1 + self.edge2 + self.edge3) / 2.0)
 
     def _axisAlignRotation(self):
+        """
+        Rotation matrix to axis align body
+        """
+
         hxnorm = self.edge1 / np.linalg.norm(self.edge1)
         hynorm = self.edge2 / np.linalg.norm(self.edge2)
         hznorm = self.edge3 / np.linalg.norm(self.edge3)
@@ -530,6 +568,13 @@ class BOX(BodyMixin):
         return R
 
     def _scale(self, scale):
+        """
+        Scale the body
+
+        :param scale: scale to apply to body
+        :type scale: float
+        """
+
         self.vertex = self.vertex * scale
         self.edge1 = self.edge1 * scale
         self.edge2 = self.edge2 * scale
@@ -593,6 +638,14 @@ class SPH(BodyMixin):
         )
 
     def _transform(self, rotation=[[1, 0, 0], [0, 1, 0], [0, 0, 1]], translation=[0, 0, 0]):
+        """
+        Transform (rotate and translate) body
+
+        :param rotation: rotation matrix(3,3) to apply to body
+        :type scale: np.array
+        :param translation: translation matrix(3) to apply to body
+        :type scale: np.array
+        """
 
         # SPH -> SPH
         rotation = np.array(rotation)
@@ -601,12 +654,26 @@ class SPH(BodyMixin):
         return SPH(self.name, self.point + translation, self.radius)
 
     def _centreTranslation(self):
+        """
+        Translation to centre body on origin
+        """
+
         return -self.point
 
     def _axisAlignRotation(self):
+        """
+        Rotation matrix to axis align body
+        """
+
         return np.eyes(3)
 
     def _scale(self, scale):
+        """
+        Scale the body
+
+        :param scale: scale to apply to body
+        :type scale: float
+        """
         self.radius = self.radius * scale
 
 
@@ -716,6 +783,14 @@ class RCC(BodyMixin):
         )
 
     def _transform(self, rotation=[[1, 0, 0], [0, 1, 0], [0, 0, 1]], translation=[0, 0, 0]):
+        """
+        Transform (rotate and translate) body
+
+        :param rotation: rotation matrix(3,3) to apply to body
+        :type scale: np.array
+        :param translation: translation matrix(3) to apply to body
+        :type scale: np.array
+        """
 
         # RCC -> RCC
         rotation = np.array(rotation)
@@ -727,9 +802,17 @@ class RCC(BodyMixin):
         return RCC(self.name, vp, hp, self.radius)
 
     def _centreTranslation(self):
+        """
+        Translation to centre body on origin
+        """
+
         return -(self.face + self.direction / 2.0)
 
     def _axisAlignRotation(self):
+        """
+        Rotation matrix to axis align body
+        """
+
         dir_zaxis = np.array([0, 0, 1])
         dir_norm = self.direction / np.linalg.norm(self.direction)
 
@@ -742,6 +825,13 @@ class RCC(BodyMixin):
         return trans.axisangle2matrix(axis, angle)
 
     def _scale(self, scale):
+        """
+        Scale the body
+
+        :param scale: scale to apply to body
+        :type scale: float
+        """
+
         self.face = self.face * scale
         self.direction = self.direction * scale
         self.radius = self.radius * scale
@@ -884,6 +974,14 @@ class REC(BodyMixin):
         )
 
     def _transform(self, rotation=[[1, 0, 0], [0, 1, 0], [0, 0, 1]], translation=[0, 0, 0]):
+        """
+        Transform (rotate and translate) body
+
+        :param rotation: rotation matrix(3,3) to apply to body
+        :type scale: np.array
+        :param translation: translation matrix(3) to apply to body
+        :type scale: np.array
+        """
 
         # REC -> REC
         rotation = np.array(rotation)
@@ -897,9 +995,17 @@ class REC(BodyMixin):
         return RCC(self.name, vp, hp, r1, r2)
 
     def _centreTranslation(self):
+        """
+         Translation to centre body on origin
+         """
+
         return -(self.face + self.direction / 2.0)
 
     def _axisAlignRotation(self):
+        """
+        Rotation matrix to axis align body
+        """
+
         hnorm = self.direction / np.linalg.norm(self.direction)
         r1norm = self.semiminor / np.linalg.norm(self.semiminor)
         r2norm = self.semiminor / np.linalg.norm(self.semiminor)
@@ -912,6 +1018,13 @@ class REC(BodyMixin):
         return R
 
     def _scale(self, scale):
+        """
+        Scale the body
+
+        :param scale: scale to apply to body
+        :type scale: float
+        """
+
         self.face = self.face * scale
         self.direction = self.direction * scale
         self.semiminor = self.semiminor * scale
