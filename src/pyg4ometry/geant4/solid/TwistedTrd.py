@@ -2,7 +2,6 @@ from ... import config as _config
 
 from .SolidBase import SolidBase as _SolidBase
 from .TwoVector import TwoVector as _TwoVector
-from .Layer import Layer as _Layer
 from .TwistedSolid import TwistedSolid as _TwistedSolid
 
 import numpy as _np
@@ -67,7 +66,7 @@ class TwistedTrd(_SolidBase, _TwistedSolid):
         self.pDz = pDz
         self.lunit = lunit
         self.aunit = aunit
-        self.nstack = nstack if nstack else _config.SolidDefaults.TwistedTrap.nstack
+        self.nstack = nstack if nstack else _config.SolidDefaults.TwistedTrd.nstack
         self.refine = refine
 
         self.dependents = []
@@ -90,31 +89,6 @@ class TwistedTrd(_SolidBase, _TwistedSolid):
         if self.evaluateParameterWithUnits("twistedAngle") > _np.pi:
             msg = "Twisted Angle must be less than 0.5*pi"
             raise ValueError(msg)
-
-    def makeLayers(self, pl1, pl2, pl3, pl4, pu1, pu2, pu3, pu4, pDz, theta, nsl):
-        dz = 2 * pDz / nsl
-        dtheta = theta / nsl
-        z = -pDz
-
-        layers = []
-
-        bottom = _Layer(pl1, pl2, pl3, pl4, z)
-        bottom = bottom.Rotated(-theta * 0.5)  # overwrite
-        layers.append(bottom)
-
-        for i in range(nsl):
-            pn1 = pl1 + float(i + 1) * (pu1 - pl1) / nsl
-            pn2 = pl2 + float(i + 1) * (pu2 - pl2) / nsl
-            pn3 = pl3 + float(i + 1) * (pu3 - pl3) / nsl
-            pn4 = pl4 + float(i + 1) * (pu4 - pl4) / nsl
-
-            z += dz  # increment z
-            n = _Layer(pn1, pn2, pn3, pn4, z)
-            angle = -theta * 0.5 + float(i + 1) * dtheta
-            nr = n.Rotated(angle)  # returns rotated copy
-            layers.append(nr)
-
-        return layers
 
     def mesh(self):
         _log.debug("twistedtrd.pycsgmesh> antlr")
@@ -142,6 +116,6 @@ class TwistedTrd(_SolidBase, _TwistedSolid):
         pu3 = _TwoVector(pDx2, pDy2)  # pDz]
         pu4 = _TwoVector(-pDx2, pDy2)  # pDz]pu1 = _TwoVector(-pDx2, -pDy2)
 
-        m = self.makeLayers(pl1, pl2, pl3, pl4, pu1, pu2, pu3, pu4, pDz, twistedAngle, self.nstack)
+        m = self._makeLayers(pl1, pl2, pl3, pl4, pu1, pu2, pu3, pu4, pDz, twistedAngle, self.nstack)
 
-        return self.meshFromLayers(m, self.nstack)
+        return self._meshFromLayers(m, self.nstack)
