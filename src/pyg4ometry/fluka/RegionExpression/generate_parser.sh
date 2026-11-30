@@ -1,23 +1,24 @@
 #!/bin/sh
 
-# If you don't have /usr/local/lib/antlr-4.7-complete.jar then you
-# should get it via http://www.antlr.org.
+# Requires antlr4-tools (pip install antlr4-tools), which downloads the
+# matching ANTLR jar. Keep the version in step with antlr4-python3-runtime
+# in pyproject.toml.
+ANTLR="antlr4 -v 4.13.1"
 
-ANTLRJAR=/usr/local/lib/antlr-4.9-complete.jar
-
-# Grep for string "language=Python3" -> it's a python3 target:
-if grep -q 'language=Python3' ./*.g4; then
-    echo "Compiling parser with python3 as target."
-    java -jar $ANTLRJAR RegionLexer.g4 -Dlanguage=Python3 -visitor;
-    java -jar $ANTLRJAR RegionParser.g4 -Dlanguage=Python3 -visitor;
+# Python predicates (self.column) -> Python3 target. The language option in
+# the grammar is overridden on the command line.
+if grep -q 'self.column' ./*.g4; then
+    echo "Compiling parser with Python3 as target."
+    $ANTLR RegionLexer.g4 -Dlanguage=Python3 -visitor -no-listener;
+    $ANTLR RegionParser.g4 -Dlanguage=Python3 -visitor -no-listener;
     exit 0;
 fi
 
-# Grep for string "language=Java" -> it's a Java target
-if grep -q 'language=Java' ./*.g4; then
+# Java predicates -> Java target (see switch-java-and-python.sh).
+if grep -q 'getCharPositionInLine()' ./*.g4; then
     echo "Compiling parser with Java as target."
-    java -jar $ANTLRJAR RegionLexer.g4 -Dlanguage=Java -visitor;
-    java -jar $ANTLRJAR RegionParser.g4 -Dlanguage=Java -visitor;
+    $ANTLR RegionLexer.g4 -Dlanguage=Java -visitor;
+    $ANTLR RegionParser.g4 -Dlanguage=Java -visitor;
     javac ./*.java;
     exit 0;
 fi
