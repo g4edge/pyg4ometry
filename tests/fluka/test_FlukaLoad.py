@@ -169,6 +169,13 @@ def test_FlairLoad_T104_Union(testdata):
     flairLoadWriteTest(testdata["fluka/104_shift_cylinders.inp"], False, False)
 
 
+def test_FlairLoad_dot_in_names(testdata):
+    # Names generated from accelerator element names (e.g. "tcrm.c2.") contain dots.
+    freg, _ = flairLoadWriteTest(testdata["fluka/200_dot_in_name.inp"])
+    assert {"tcr.h.ca", "tcrm.c2."} <= {b.name for b in freg.bodyDict.values()}
+    assert {"tcr.reg", "tcrm.c2."} <= set(freg.regionDict)
+
+
 def test_FlairLoad_T301_RPP_transform(testdata):
     flairLoadWriteTest(testdata["fluka/301_RPP_transform.inp"], False, False)
 
