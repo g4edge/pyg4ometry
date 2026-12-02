@@ -25,11 +25,11 @@ class Paraboloid(_SolidBase):
 
     :param name:     of solid
     :type name:      str
-    :param pDz:      length along z
+    :param pDz:      half length along z
     :type pDz:       float, Constant, Quantity, Variable, Expression
-    :param pR1:      radius at -Dz/2
+    :param pR1:      radius at -Dz
     :type pR1:       float, Constant, Quantity, Variable, Expression
-    :param pR2:      radius at +Dz/2 (pR2 > pR1)
+    :param pR2:      radius at +Dz (pR2 > pR1)
     :type pR2:       float, Constant, Quantity, Variable, Expression
     :param registry: for storing solid
     :type registry:  Registry
@@ -83,7 +83,7 @@ class Paraboloid(_SolidBase):
         _log.debug("paraboloid.antlr>")
 
         uval = _Units.unit(self.lunit)
-        pDz = self.evaluateParameter(self.pDz) / 2.0 * uval
+        pDz = self.evaluateParameter(self.pDz) * uval  # Half length as in GDML and Geant4.
         pR1 = self.evaluateParameter(self.pR1) * uval
         pR2 = self.evaluateParameter(self.pR2) * uval
 
@@ -129,18 +129,19 @@ class Paraboloid(_SolidBase):
 
                 vertices = []
 
+                # Anticlockwise when viewed from outside so normals point outwards.
+                vertices.append(_Vertex([x4, y4, z4]))
+                vertices.append(_Vertex([x3, y3, z3]))
+                vertices.append(_Vertex([x2, y2, z2]))
                 if rho1 != 0:
                     vertices.append(_Vertex([x1, y1, z1]))
-                vertices.append(_Vertex([x2, y2, z2]))
-                vertices.append(_Vertex([x3, y3, z3]))
-                vertices.append(_Vertex([x4, y4, z4]))
                 polygons.append(_Polygon(vertices))
 
                 if rho1 != 0 and j == 0:
                     end = []
                     end.append(_Vertex([0, 0, -pDz]))
-                    end.append(_Vertex([x1, y1, -pDz]))
                     end.append(_Vertex([x4, y4, -pDz]))
+                    end.append(_Vertex([x1, y1, -pDz]))
                     polygons.append(_Polygon(end))
 
                 if j == stacks - 1:
@@ -148,7 +149,6 @@ class Paraboloid(_SolidBase):
                     end.append(_Vertex([0, 0, pDz]))
                     end.append(_Vertex([x2, y2, pDz]))
                     end.append(_Vertex([x3, y3, pDz]))
-                    end.reverse()
                     polygons.append(_Polygon(end))
 
         mesh = _CSG.fromPolygons(polygons)

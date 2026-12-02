@@ -292,7 +292,7 @@ class RPP(BodyMixin):
 
     def _withLengthSafety(self, safety, reg):
         lower = self.lower - Three(safety, safety, safety)
-        upper = self.upper - Three(safety, safety, safety)
+        upper = self.upper + Three(safety, safety, safety)
         return RPP(
             self.name,
             lower.x,
@@ -382,7 +382,13 @@ class BOX(BodyMixin):
         )
 
     def rotation(self):
-        return self.transform.leftMultiplyRotation(np.identity(3))
+        # Local x, y and z map to the edge directions. The third axis is taken from the cross
+        # product so the matrix is a proper rotation even if the edges are left-handed, which
+        # is fine as the box is symmetric.
+        u1 = self.edge1.unit()
+        u2 = self.edge2.unit()
+        rotation = np.column_stack([u1, u2, np.cross(u1, u2)])
+        return self.transform.leftMultiplyRotation(rotation)
 
     def lengths(self):
         n = np.linalg.norm
@@ -679,9 +685,10 @@ class REC(BodyMixin):
         exp = self.transform.netExpansion()
         return g4.solid.EllipticalTube(
             self.name,
-            2 * exp * self.semiminor.length(),
-            2 * exp * self.semimajor.length(),
-            exp * self.direction.length(),
+            # EllipticalTube takes semi-axes and a half-length.
+            exp * self.semiminor.length(),
+            exp * self.semimajor.length(),
+            0.5 * exp * self.direction.length(),
             reg,
             lunit="mm",
         )
@@ -1776,10 +1783,10 @@ class XEC(BodyMixin, _ShiftableCylinderMixin):
         scale = self._aabbToScaleFactor(aabb)
         return g4.solid.EllipticalTube(
             self.name,
-            # full width, not semi:
-            2 * exp * self.zsemi,
-            2 * exp * self.ysemi,
-            scale,
+            # EllipticalTube takes semi-axes and a half-length; scale is a full length.
+            exp * self.zsemi,
+            exp * self.ysemi,
+            0.5 * scale,
             reg,
             lunit="mm",
         )
@@ -1851,10 +1858,10 @@ class YEC(BodyMixin, _ShiftableCylinderMixin):
         scale = self._aabbToScaleFactor(aabb)
         return g4.solid.EllipticalTube(
             self.name,
-            # full width, not semi
-            2 * exp * self.xsemi,
-            2 * exp * self.zsemi,
-            scale,
+            # EllipticalTube takes semi-axes and a half-length; scale is a full length.
+            exp * self.xsemi,
+            exp * self.zsemi,
+            0.5 * scale,
             reg,
             lunit="mm",
         )
@@ -1926,10 +1933,10 @@ class ZEC(BodyMixin, _ShiftableCylinderMixin):
         scale = self._aabbToScaleFactor(aabb)
         return g4.solid.EllipticalTube(
             self.name,
-            # full width, not semi
-            2 * exp * self.xsemi,
-            2 * exp * self.ysemi,
-            scale,
+            # EllipticalTube takes semi-axes and a half-length; scale is a full length.
+            exp * self.xsemi,
+            exp * self.ysemi,
+            0.5 * scale,
             reg,
             lunit="mm",
         )

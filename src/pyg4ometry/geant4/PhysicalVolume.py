@@ -119,20 +119,24 @@ class PhysicalVolume:
     def extent(self, includeBoundingSolid=True):
         _log.debug(f"PhysicalVolume.extent> {self.name}")
 
-        # transform daughter meshes to parent coordinates
-        dvmrot = _trans.tbxyz2matrix(self.rotation.eval())
+        dvmrot = _np.array(_trans.tbxyz2matrix(self.rotation.eval()))
+        if self.scale:
+            dvmrot = dvmrot @ _np.diag(self.scale.eval())
         dvtra = _np.array(self.position.eval())
 
+        # Transform all 8 corners of the daughter extent
         [vMin, vMax] = self.logicalVolume.extent(includeBoundingSolid)
+        corners = _np.array(
+            [
+                [x, y, z]
+                for x in (vMin[0], vMax[0])
+                for y in (vMin[1], vMax[1])
+                for z in (vMin[2], vMax[2])
+            ]
+        )
+        placed = corners @ dvmrot + dvtra
 
-        # TODO do we need scale here?
-        vMinPrime = _np.array(dvmrot.dot(vMin) + dvtra).flatten()
-        vMaxPrime = _np.array(dvmrot.dot(vMax) + dvtra).flatten()
-
-        vmin = [min(a, b) for a, b in zip(vMinPrime, vMaxPrime)]
-        vmax = [max(a, b) for a, b in zip(vMinPrime, vMaxPrime)]
-
-        return [vmin, vmax]
+        return [list(placed.min(axis=0)), list(placed.max(axis=0))]
 
     def getAABBMesh(self):
         """return CSG.core (symmetric around the origin) axis aligned bounding box mesh"""

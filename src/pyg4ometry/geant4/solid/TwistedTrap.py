@@ -3,7 +3,6 @@ from ... import config as _config
 from .SolidBase import SolidBase as _SolidBase
 from .TwistedSolid import TwistedSolid as _TwistedSolid
 from .TwoVector import TwoVector as _TwoVector
-from .Layer import Layer as _Layer
 
 import logging as _log
 import numpy as _np
@@ -131,45 +130,6 @@ class TwistedTrap(_SolidBase, _TwistedSolid):
     def __str__(self):
         return f"Twisted Trap : name={self.name} twistedAngle={self.twistedAngle} dz={self.pDz}"
 
-    def makeLayers(self, pl1, pl2, pl3, pl4, pu1, pu2, pu3, pu4, pDz, twist, theta, nsl):
-        dz = 2 * pDz / float(nsl)
-        dtwist = twist / float(nsl)
-        z = -pDz
-
-        r = 2 * pDz * _np.tan(theta)
-        dr = r / nsl
-
-        layers = []
-
-        bottom = _Layer(pl1, pl2, pl3, pl4, z)
-        bottom = bottom.Rotated(-twist * 0.5)  # overwrite
-        b1 = bottom[0] - 0.5 * float(r)
-        b2 = bottom[1] - 0.5 * float(r)
-        b3 = bottom[2] - 0.5 * float(r)
-        b4 = bottom[3] - 0.5 * float(r)
-        bottom2 = _Layer(b1, b2, b3, b4, z)
-        layers.append(bottom2)
-
-        for i in range(nsl):
-            pn1 = pl1 + float(i + 1) * (pu1 - pl1) / nsl  # + (float(i + 1) * float(dr))
-            pn2 = pl2 + float(i + 1) * (pu2 - pl2) / nsl  # + (float(i + 1) * float(dr))
-            pn3 = pl3 + float(i + 1) * (pu3 - pl3) / nsl  # + (float(i + 1) * float(dr))
-            pn4 = pl4 + float(i + 1) * (pu4 - pl4) / nsl  # + (float(i + 1) * float(dr))
-
-            z += dz  # increment z
-            n = _Layer(pn1, pn2, pn3, pn4, z)
-            angle = -twist * 0.5 + float(i + 1) * dtwist
-            nr = n.Rotated(angle)  # returns rotated copy
-            shift = -float(r) * 0.5 + float(i + 1) * float(dr)
-            n1 = nr[0] + shift  # float(i + 1) * float(dr)
-            n2 = nr[1] + shift  # float(i + 1) * float(dr)
-            n3 = nr[2] + shift  # float(i + 1) * float(dr)
-            n4 = nr[3] + shift  # float(i + 1) * float(dr)
-            nn = _Layer(n1, n2, n3, n4, z)
-            layers.append(nn)
-
-        return layers
-
     # @_profile
     def mesh(self):
         _log.debug("twistedtrap.pycsgmesh> antlr")
@@ -192,20 +152,23 @@ class TwistedTrap(_SolidBase, _TwistedSolid):
         pAlp = self.evaluateParameter(self.pAlp) * auval
 
         _log.debug("twistedtrap.pycsgmesh> mesh")
-        # Bottom plane coordinates:
-        pl1 = _TwoVector(-pDx1, -pDy1)
-        pl2 = _TwoVector(pDx1, -pDy1)
-        pl3 = _TwoVector(pDx2, pDy1)
-        pl4 = _TwoVector(-pDx2, pDy1)
+        # Corners as in G4Trap, with the sides sheared in x by y tan(alpha).
+        tAlp = float(_np.tan(pAlp))
+        pl1 = _TwoVector(-pDy1 * tAlp - pDx1, -pDy1)
+        pl2 = _TwoVector(-pDy1 * tAlp + pDx1, -pDy1)
+        pl3 = _TwoVector(pDy1 * tAlp + pDx2, pDy1)
+        pl4 = _TwoVector(pDy1 * tAlp - pDx2, pDy1)
 
-        # Top plane coordinates:
-        pu1 = _TwoVector(-pDx3, -pDy2)
-        pu2 = _TwoVector(pDx3, -pDy2)
-        pu3 = _TwoVector(pDx4, pDy2)
-        pu4 = _TwoVector(-pDx4, pDy2)
+        pu1 = _TwoVector(-pDy2 * tAlp - pDx3, -pDy2)
+        pu2 = _TwoVector(-pDy2 * tAlp + pDx3, -pDy2)
+        pu3 = _TwoVector(pDy2 * tAlp + pDx4, pDy2)
+        pu4 = _TwoVector(pDy2 * tAlp - pDx4, pDy2)
 
-        # making the layers:
-        m = self.makeLayers(
+        # Centre of the face at +pDz, on the line at polar angle theta and azimuth phi.
+        r = float(pDz * _np.tan(pTheta))
+        centre = _TwoVector(r * float(_np.cos(pDPhi)), r * float(_np.sin(pDPhi)))
+
+        m = self._makeLayers(
             pl1,
             pl2,
             pl3,
@@ -216,8 +179,8 @@ class TwistedTrap(_SolidBase, _TwistedSolid):
             pu4,
             pDz,
             twistedAngle,
-            pTheta,
             self.nstack,
+            centre,
         )
 
-        return self.meshFromLayers(m, self.nstack)
+        return self._meshFromLayers(m, self.nstack)
