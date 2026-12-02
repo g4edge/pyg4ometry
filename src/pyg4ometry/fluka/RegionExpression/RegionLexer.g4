@@ -32,11 +32,11 @@ Digit
     ;
 
 RegionName
-    : [A-Za-z] {self.column == 1}? [A-Za-z0-9_]+
+    : [A-Za-z] {self.column == 1}? [A-Za-z0-9_.]+
     ;
 
 BodyName
-    : [A-Za-z] [A-Za-z0-9_]+
+    : [A-Za-z] [A-Za-z0-9_.]+
     ;
 
 Plus : '+' ;
