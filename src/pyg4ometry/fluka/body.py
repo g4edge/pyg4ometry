@@ -996,8 +996,8 @@ class REC(BodyMixin):
 
     def _centreTranslation(self):
         """
-         Translation to centre body on origin
-         """
+        Translation to centre body on origin
+        """
 
         return -(self.face + self.direction / 2.0)
 
