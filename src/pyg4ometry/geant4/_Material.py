@@ -80,6 +80,8 @@ def loadNISTMaterialDict():
                 ion = float(line_data[4])
                 niso = int(line_data[5])
                 state = line_data[6]
+                temperature = float(line_data[7])
+                pressure = float(line_data[8])
                 isotopes = []
                 for i in range(niso):
                     isoLine = f.readline()
@@ -97,6 +99,8 @@ def loadNISTMaterialDict():
                     "ionisation": ion,
                     "isotopes": isotopes,
                     "state": state,
+                    "temperature": temperature,
+                    "pressure": pressure,
                 }
 
             line = f.readline()
@@ -116,6 +120,8 @@ def loadNISTMaterialDict():
                 rho = float(line_data[3])
                 ion = float(line_data[4])
                 state = line_data[5]
+                temperature = float(line_data[6])
+                pressure = float(line_data[7])
 
                 elements = []
                 for i in range(ncom):
@@ -134,6 +140,8 @@ def loadNISTMaterialDict():
                     "ionisation": ion,
                     "elements": elements,
                     "state": state,
+                    "temperature": temperature,
+                    "pressure": pressure,
                 }
 
             line = f.readline()
@@ -149,6 +157,11 @@ def nist_materials_name_lookup(name):
 def nist_materials_z_lookup(z):
     d = getNistElementZToName()
     return d[z]
+
+
+def is_nist_element(name):
+    matDict = nist_materials_name_lookup(name)
+    return matDict["type"] == "element"
 
 
 def nist_element_2geant4Element(name, reg=None):
@@ -171,9 +184,9 @@ def nist_element_2geant4Element(name, reg=None):
         result.Z = z
         return result
     else:
-        singleIsotope = isotopes[0]
-        nNucleons = singleIsotope[0]
-        result = ElementSimple(name, name.replace("G4_", ""), z, nNucleons, reg)
+        # A is the molar mass in g/mole, not the number of nucleons.
+        molarMass = isotopes[0][1]
+        result = ElementSimple(name, name.replace("G4_", ""), z, molarMass, reg)
         return result
 
 
@@ -187,6 +200,8 @@ def nist_material_2geant4Material(name, reg=None):
             matDict["ncom"],
             reg,
             state=matDict["state"],
+            temperature=matDict["temperature"],
+            pressure=matDict["pressure"],
         )
         d = matDict["elements"]
         for z, nAtoms, massFraction in matDict["elements"]:
@@ -204,6 +219,8 @@ def nist_material_2geant4Material(name, reg=None):
             1,
             reg,
             state=matDict["state"],
+            temperature=matDict["temperature"],
+            pressure=matDict["pressure"],
         )
         result.add_element_massfraction(element, 1.0)
         result.type = "composite"
@@ -216,8 +233,10 @@ def MaterialPredefined(name, registry=None):
     needs to be additionally defined for a NIST compound. A check is performed on the name
     to ensure it is a valid NIST specifier.
 
-    Inputs:
-        name          - string
+    :param name: Name of arbitrary material.
+    :type name: str
+    :param registry: registry instance to register to
+    :type registry: pyg4ometry.geant4.Registry.Registry
     """
     if name not in getNistMaterialList():
         msg = f"{name} is not a NIST compound"
@@ -230,8 +249,10 @@ def MaterialArbitrary(name, registry=None):
     Just a name of a material.  WARNING:  It is left to the
     user to ensure that the name is valid.
 
-    Inputs:
-        name          - string
+    :param name: Name of arbitrary material.
+    :type name: str
+    :param registry: registry instance to register to
+    :type registry: pyg4ometry.geant4.Registry.Registry
     """
     return Material(name=name, arbitrary=True, registry=registry)
 
@@ -243,6 +264,9 @@ def MaterialSingleElement(
     density,
     registry=None,
     tolerateZeroDensity=False,
+    state=None,
+    temperature=None,
+    pressure=None,
 ):
     """
     Proxy method to construct a simple material - full description of the element contained is contained in one definition
@@ -263,6 +287,8 @@ def MaterialCompound(
     registry=None,
     tolerateZeroDensity=False,
     state=None,
+    temperature=None,
+    pressure=None,
 ):
     """
     Proxy method to construct a composite material - can be any mixture of Elements and/or Materials
@@ -388,6 +414,9 @@ class Material(MaterialBase):
         self.components = []
         self.properties = {}
 
+        # to allow nist construction but warn if temperature or pressure set later
+        self._constructionFinished = False
+
         self._state_variables = {
             "temperature": None,
             "temperature_unit": None,
@@ -437,6 +466,8 @@ class Material(MaterialBase):
             self.set_pressure(pressure, pressure_unit)
 
         self._addToRegistry()
+
+        self._constructionFinished = True
 
     def add_element_massfraction(self, element, massfraction):
         """
@@ -501,17 +532,21 @@ class Material(MaterialBase):
 
         self.components.append((material_obj, fractionmass, "massfraction"))
 
-    def set_pressure(self, value, unit="pascal"):
-        if self.type in ["predefined", "arbitrary"]:
-            msg = "Cannot set pressure for predefined or aribtrary materials."
+    def set_pressure(
+        self,
+        value,
+        unit="pascal",
+    ):
+        if self.type in ["nist", "arbitrary"] and self._constructionFinished:
+            msg = "Cannot set pressure for predefined (i.e. NIST) or arbitrary materials."
             raise ValueError(msg)
 
         self._state_variables["pressure"] = value
         self._state_variables["pressure_unit"] = unit
 
     def set_temperature(self, value, unit="K"):
-        if self.type in ["nist", "arbitrary"]:
-            msg = "Cannot set temperature for predefined or aribtrary materials."
+        if self.type in ["nist", "arbitrary"] and self._constructionFinished:
+            msg = "Cannot set temperature for predefined (i.e. NIST) or arbitrary materials."
             raise ValueError(msg)
         self._state_variables["temperature"] = value
         self._state_variables["temperature_unit"] = unit
@@ -596,11 +631,17 @@ class Element(MaterialBase):
 
     It is possible to instantiate a material directly through kwargs.
     The possible kwargs are (but note some are mutually exclusive):
-    name                 - string
-    symbol               - string
-    Z                    - int
-    A                    - int
-    n_comp               - int
+
+    :param name: name
+    :type name: str
+    :param symbol: symbol name
+    :type symbol: str
+    param Z: atomic number
+    :type Z: int
+    :param A: mass number
+    :type A: int
+    :param n_comp: number of components
+    :type n_comp: int
     """
 
     def __init__(self, **kwargs):
@@ -615,6 +656,7 @@ class Element(MaterialBase):
         self.Z = kwargs.get("Z", None)
         self.A = kwargs.get("A", None)
         self.components = []
+        self.molarMass = 0
 
         if self.n_comp and not self.Z and not self.A:
             self.type = "element-composite"
@@ -630,9 +672,10 @@ class Element(MaterialBase):
         """
         Add an isotope as a component to an element as an abundance fraction in the element.
 
-        Inputs:
-          element   - pyg4ometry.geant4.Material.Isotope instance
-          abundance - float, 0.0 < abundance <= 1.0
+        :param isotope: Isotope instance
+        :type isotope: pyg4ometry.geant4._Material.Isotope
+        :param abundance: Abundance fraction 0.0 < abundance <= 1.0
+        :type abundance: float
         """
         isotope_obj = self.get_material_oject(isotope)
         if not isinstance(isotope, Isotope):
@@ -640,6 +683,7 @@ class Element(MaterialBase):
             raise ValueError(msg)
 
         self.components.append((isotope_obj, abundance, "abundance"))
+        self.molarMass += isotope_obj.a * 1.0
 
 
 class Isotope(MaterialBase):
@@ -647,11 +691,14 @@ class Isotope(MaterialBase):
     This class that handles isotopes as components of composite materials. An element can be
     defined as a mixture of isotopes.
 
-    Inputs:
-        name - string
-        Z    - int, atomic number
-        N    - int, mass number
-        a    - float, molar weight in g/mole
+    :param name: name
+    :type name: str
+    :param Z: atomic number
+    :type Z: int
+    :param N: mass number
+    :type N: int
+    :param a: molar mass in g/mole
+    :type a: float
     """
 
     def __init__(self, name, Z, N, a, registry=None):

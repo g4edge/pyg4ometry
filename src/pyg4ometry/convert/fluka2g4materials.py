@@ -4,15 +4,15 @@ from ..exceptions import FLUKAError as _FLUKAError
 _periodicTable = None
 
 # http://www.fluka.org/content/manuals/online/5.2.html
-# See also fluka/material.py
-FLUKA_BUILTIN_TO_G4_MATERIAL_MAP = {
+# See also fluka/material.py where this list is partially duplicated... should coalesce
+FLUKA_BUILTIN_TO_G4_MATERIALS = {
     # Elements
     "BLCKHOLE": "G4_Galactic",
     "VACUUM": "G4_Galactic",
     "HYDROGEN": "G4_H",
     "HELIUM": "G4_He",
     "BERYLLIU": "G4_Be",
-    "CARBON": "G4_B",
+    "CARBON": "G4_C",
     "NITROGEN": "G4_N",
     "OXYGEN": "G4_O",
     "MAGNESIU": "G4_Mg",
@@ -47,13 +47,15 @@ FLUKA_BUILTIN_TO_G4_MATERIAL_MAP = {
     "AIR": "G4_AIR",
 }
 
+G4_MATERIALS_TO_FLUKA_BUILTIN = {v: k for k, v in FLUKA_BUILTIN_TO_G4_MATERIALS.items()}
+
 # Need this to build up the set element instances (distinct from
 # materials in Geant4)
 _FLUKA_ELEMENT_SYMBOLS = {
     "HYDROGEN": "H",
     "HELIUM": "He",
     "BERYLLIU": "Be",
-    "CARBON": "B",
+    "CARBON": "C",
     "NITROGEN": "N",
     "OXYGEN": "O",
     "MAGNESIU": "Mg",
@@ -139,9 +141,7 @@ class _FlukaToG4MaterialConverter:
 
     def convertBuiltin(self, name, flukaMaterial):
         assert name == flukaMaterial.name
-        g4material = _g4.MaterialPredefined(
-            FLUKA_BUILTIN_TO_G4_MATERIAL_MAP[name], registry=self.greg
-        )
+        g4material = _g4.MaterialPredefined(FLUKA_BUILTIN_TO_G4_MATERIALS[name], registry=self.greg)
         self.g4materials[name] = g4material
 
     def convertElement(self, name, flukaElement):

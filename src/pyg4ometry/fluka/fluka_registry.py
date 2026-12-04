@@ -48,15 +48,23 @@ class FlukaRegistry:
         self.regionDict = _OrderedDict()
         self.materials = _OrderedDict()
         self.iMaterials = 0
-        self.materialShortName = _OrderedDict()
+        self.materialLong2ShortName = _OrderedDict()
         self.latticeDict = _OrderedDict()
         self.mgnFieldDict = _OrderedDict()
         self.cardDict = _OrderedDict()
         self.assignmas = _OrderedDict()
-        self._predefinedMaterialNames = set(predefinedMaterialNames())
+        self._predefinedMaterials = defineBuiltInFlukaMaterials(self)
 
-        # Instantiate the predefined materials as BuiltIn instances
-        defineBuiltInFlukaMaterials(self)
+        # numbers used to provide incremental short names of materials,
+        # elements and isotopes that won't collide whilst remaining inside
+        # the very short 9-character limit for FLUKA.
+        # The naming convention we introduce is:
+        # M1234567 - material
+        # ME1234 - element
+        # MI123 - isotope
+        self._iMaterial = 0
+        self._iElement = 0
+        self._iIsotope = 0
 
         # merge indices (only used if merge functions are used)
         # B -> C, R -> S, M -> N, T->U
@@ -68,6 +76,39 @@ class FlukaRegistry:
         self._bodiesAndRegions = {}
 
         self.PhysVolToRegionMap = {}
+
+    def _getNextMaterialName(self):
+        """
+        This increments the internal counter.
+        """
+        if self._iMaterial > 9999999:
+            msg = "Over 9999999 materials defined which is the limit of the naming convention."
+            raise ValueError(msg)
+        name = "M" + f"{self._iMaterial:07}"
+        self._iMaterial += 1
+        return name
+
+    def _getNextElementName(self):
+        """
+        This increments the internal counter.
+        """
+        if self._iElement > 9999:
+            msg = "Over 9999 elements defined which is the limit of the naming convention."
+            raise ValueError(msg)
+        name = "ME" + f"{self._iElement:04}"
+        self._iElement += 1
+        return name
+
+    def _getNextIsotopeName(self):
+        """
+        This increments the internal counter.
+        """
+        if self._iIsotope > 999:
+            msg = "Over 999 isotopes defined which is the limit of the naming convention."
+            raise ValueError(msg)
+        name = "MI" + f"{self._iIsotope:03}"
+        self._iIsotope += 1
+        return name
 
     def addBody(self, body):
         if body.name in self.bodyDict:
@@ -137,40 +178,65 @@ class FlukaRegistry:
         return latticeCellAABBs
 
     def addMaterial(self, material, recursive=False):
+        """
+        :param material: The material object to add to the registry.
+        :type material: pyg4ometry.fluka.material.Material, pyg4ometry.fluka.material.Compound
+
+        Add the material object to the registry. This will not allow
+        materials with the same name as a builtin material in FLUKA.
+        """
         name = material.name
-        # Only allow redefinition of builtins..  anything else is
-        # almost certainly not deliberate.
-        if name in self.materials and name not in self._predefinedMaterialNames:
+        # Only allow redefinition of builtins. But in this case it
+        # is an instance of Material or Compound.
+        if name in self.materials and name not in self._predefinedMaterials:
             raise _IdenticalNameError(name)
-        self.materials[material.name] = material
+        self.materials[name] = material
+
+        # longName is optional and could be none - if present, keep a dictionary of long to short name
+        if material.longName:
+            self.materialLong2ShortName[material.longName] = name
 
         if recursive:
             if type(material) is Compound:
                 for comp in material.fractions:
                     self.addMaterial(comp[0], True)
 
+    def addMaterialAlias(self, material, alias):
+        """
+        :param material: fluka material to reference
+        :type material: pyg4ometry.fluka.material.BuiltIn, pyg4ometry.fluka.material.Material, pyg4ometry.fluka.material.Compound
+        :param alias: long name alias that will reference that material
+        :type alias: str
+        """
+        if alias in self.materialLong2ShortName or alias in self.materials:
+            raise _IdenticalNameError(alias)
+        self.materialLong2ShortName[alias] = material.name
+
     def getMaterial(self, name):
         return self.materials[name]
 
     def addMaterialAssignments(self, mat, *regions, elc=None, mgn=None):
+        """
+        :param mat: Material to assign to list of regions
+        :type mat: pyg4ometry.fluka.material.Material, pyg4ometry.fluka.material.Compound, pyg4ometry.fluka.material.BuiltIn, str
+        :param regions: list of regions to assign the material to
+        :type regions: pyg4ometry.fluka.region.Region (multiple of)
+        """
         if isinstance(mat, _Region):
             msg = "A Region instance has been provided as a material"
             raise TypeError(msg)
 
-        try:  # Element or Compound instance
-            materialName = mat.name
-        except AttributeError:  # By name, get Ele/Comp from self.
-            materialName = mat
-            mat = self.materials[materialName]
-        # More checks.
-        if materialName not in self.materials:
-            self.addMaterialAssignments(material)
-        elif mat not in self.materials.values():
-            msg = (
-                f'Mismatch between provided FLUKA material "{mat.name}" for '
-                "assignment and existing found in registry"
-            )
-            raise _FLUKAError(msg)
+        material = None
+        if type(mat) is str:
+            # check if it's builtin
+            if mat in self._predefinedMaterials:
+                material = self._predefinedMaterials[mat]
+            else:
+                material = self.materials[mat]  # allow a KeyError for undefined material name
+        else:
+            material = mat
+
+        materialName = material.name
 
         for region in regions:
             # Either region name or Region instance
