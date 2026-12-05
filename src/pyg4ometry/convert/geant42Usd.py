@@ -48,9 +48,6 @@ def geant4Physical2Usd(gphysical, primpath, stage) :
     # create usd placement
     uphysical = G4.Placement.Define(stage, path_physical)
 
-    # install update listeners
-    uphysical.InstallUpdateListener()
-
     # set position and rotation
     uphysical.GetTranslationAttr().Set(tuple(gphysical.position.eval()))
     uphysical.GetRotationAttr().Set(tuple(gphysical.rotation.eval()))
@@ -58,12 +55,16 @@ def geant4Physical2Usd(gphysical, primpath, stage) :
     # logical volume corresponding to this logical
     geant4Logical2Usd(gphysical.logicalVolume, path_physical+"/", stage)
 
+    # update
+    uphysical.Update()
 
 def geant4Solid2Usd(gsolid, primpath, stage) :
     print("geant4Solid2Usd", gsolid, primpath)
 
     if gsolid.type == "Box":
         geant4Box2Usd(gsolid, primpath, stage)
+    elif gsolid.type == "Tubs":
+        geant4Tubs2Usd(gsolid, primpath, stage)
     else :
         print("Solid not found")
 
@@ -76,11 +77,30 @@ def geant4Box2Usd(gbox, primpath, stage) :
     # create box
     ubox = G4.Box.Define(stage,path_solid)
 
-    # install update listened
-    ubox.InstallUpdateListener()
-
     # update parameters
     ubox.GetXAttr().Set(gbox.pX.eval())
     ubox.GetYAttr().Set(gbox.pY.eval())
     ubox.GetZAttr().Set(gbox.pZ.eval())
 
+    # update
+    ubox.Update()
+
+def geant4Tubs2Usd(gtubs, primpath, stage) :
+    print("geant4Tubs2Usb", gtubs, primpath)
+
+    # solid path
+    path_solid = primpath+gtubs.name
+
+    # create tubs
+    utubs = G4.Tubs.Define(stage,path_solid)
+
+    # update parameters
+    utubs.GetRMinAttr().Set(gtubs.pRMin.eval())
+    utubs.GetRMaxAttr().Set(gtubs.pRMax.eval())
+    utubs.GetZAttr().Set(gtubs.pDz.eval())
+    utubs.GetSPhiAttr().Set(gtubs.pSPhi.eval())
+    utubs.GetDPhiAttr().Set(gtubs.pDPhi.eval())
+    utubs.GetNsliceAttr().Set(gtubs.nslice)
+
+    # update
+    utubs.Update()
