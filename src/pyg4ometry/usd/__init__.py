@@ -1,1 +1,1 @@
-from . import solid
+from .Registry import Registry
