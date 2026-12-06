@@ -3,6 +3,8 @@ try:
 except ImportError:
     UsdGeomMesh = object
 
+import numpy as _np
+
 def geant4Reg2UsdStage(greg,
                        stage = None) :
 
@@ -96,9 +98,9 @@ def geant4Box2Usd(gbox,
     lunit = _Units.unit(gbox.lunit)
 
     # update parameters
-    ubox.GetXAttr().Set(gbox.pX.eval()*lunit)
-    ubox.GetYAttr().Set(gbox.pY.eval()*lunit)
-    ubox.GetZAttr().Set(gbox.pZ.eval()*lunit)
+    ubox.GetXAttr().Set(gbox.pX.eval()*lunit/2.)
+    ubox.GetYAttr().Set(gbox.pY.eval()*lunit/2.)
+    ubox.GetZAttr().Set(gbox.pZ.eval()*lunit/2.)
 
     # update
     ubox.Update()
@@ -142,75 +144,90 @@ def geant4Union2Usd(gunion,
     uunion = G4.Union.Define(stage, path_solid)
 
     # solid1
-    geant4Solid2Usd(gunion.obj1, path_solid+"/solid1/", stage)
+    geant4Solid2Usd(gunion.obj1, path_solid+"/", stage)
 
     # solid2 which is displaced
     udisplaced = G4.DisplacedSolid.Define(stage, path_solid+"/solid2")
     geant4Solid2Usd(gunion.obj2, path_solid+"/solid2/", stage)
 
     # set displacement and rotation of displaced
+    tra = tuple(gunion.tra2[1].eval())
+    rot = tuple([r/_np.pi*180 for r in gunion.tra2[0].eval()])
+    udisplaced.GetTranslationAttr().Set(tra)
+    udisplaced.GetRotationAttr().Set(rot)
+    udisplaced.Update()
 
+    # create output mesh
+    result = UsdGeom.Mesh.Define(stage, path_solid+"/result")
 
     # set variables
-    result = UsdGeom.Mesh.Define(stage, path_solid+"/result")
-    uunion.GetSolid1primAttr().Set("solid1")
+    uunion.GetSolid1primAttr().Set(gunion.obj1.name)
     uunion.GetSolid2primAttr().Set("solid2")
     uunion.GetSolid3primAttr().Set("result")
 
     uunion.Update()
 
-def geant4Subtraction2Usd(gunion,
+def geant4Subtraction2Usd(gsubtr,
                           primpath,
                           stage):
-    print("geant4Subtraction2Usd", gunion, primpath)
+    print("geant4Subtraction2Usd", gsubtr, primpath)
 
     # solid path
-    path_solid = primpath+gunion.name
+    path_solid = primpath+gsubtr.name
 
     # create union
     usubtr = G4.Subtraction.Define(stage, path_solid)
 
     # solid1
-    geant4Solid2Usd(gunion.obj1, path_solid+"/solid1/", stage)
+    geant4Solid2Usd(gsubtr.obj1, path_solid+"/", stage)
 
     # solid2 which is displaced
     udisplaced = G4.DisplacedSolid.Define(stage, path_solid+"/solid2")
-    geant4Solid2Usd(gunion.obj2, path_solid+"/solid2/", stage)
+    geant4Solid2Usd(gsubtr.obj2, path_solid+"/solid2/", stage)
 
     # set displacement and rotation of displaced
-
+    tra = tuple(gsubtr.tra2[1].eval())
+    rot = tuple([r/_np.pi*180 for r in gsubtr.tra2[0].eval()])
+    udisplaced.GetTranslationAttr().Set(tra)
+    udisplaced.GetRotationAttr().Set(rot)
+    udisplaced.Update()
 
     # set variables
     result = UsdGeom.Mesh.Define(stage, path_solid+"/result")
-    usubtr.GetSolid1primAttr().Set("solid1")
+    usubtr.GetSolid1primAttr().Set(gsubtr.obj1.name)
     usubtr.GetSolid2primAttr().Set("solid2")
     usubtr.GetSolid3primAttr().Set("result")
 
     usubtr.Update()
 
-def geant4Intersection2Usd(gunion,
+def geant4Intersection2Usd(ginter,
                            primpath,
                            stage):
-    print("geant4Intersection2Usd", gunion, primpath)
+    print("geant4Intersection2Usd", ginter, primpath)
 
     # solid path
-    path_solid = primpath+gunion.name
+    path_solid = primpath+ginter.name
 
-    # create union
+    # create interseciton
     uinter = G4.Intersection.Define(stage, path_solid)
 
     # solid1
-    geant4Solid2Usd(gunion.obj1, path_solid+"/solid1/", stage)
+    geant4Solid2Usd(ginter.obj1, path_solid+"/", stage)
 
     # solid2 which is displaced
     udisplaced = G4.DisplacedSolid.Define(stage, path_solid+"/solid2")
-    geant4Solid2Usd(gunion.obj2, path_solid+"/solid2/", stage)
+    geant4Solid2Usd(ginter.obj2, path_solid+"/solid2/", stage)
 
     # set displacement and rotation of displaced
+    tra = tuple(ginter.tra2[1].eval())
+    rot = tuple([r/_np.pi*180 for r in ginter.tra2[0].eval()])
+    udisplaced.GetTranslationAttr().Set(tra)
+    udisplaced.GetRotationAttr().Set(rot)
+    udisplaced.Update()
 
     # set variables
     result = UsdGeom.Mesh.Define(stage, path_solid+"/result")
-    uinter.GetSolid1primAttr().Set("solid1")
+    uinter.GetSolid1primAttr().Set(ginter.obj1.name)
     uinter.GetSolid2primAttr().Set("solid2")
     uinter.GetSolid3primAttr().Set("result")
 
