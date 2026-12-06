@@ -1,9 +1,10 @@
 try:
-    from pxr import Usd, Gf, Sdf, G4
+    from pxr import Usd, UsdGeom, Gf, Sdf, G4
 except ImportError:
     UsdGeomMesh = object
 
-def geant4Reg2UsdStage(greg, stage = None) :
+def geant4Reg2UsdStage(greg,
+                       stage = None) :
 
     if not stage :
         stage = Usd.Stage.CreateInMemory()
@@ -15,7 +16,9 @@ def geant4Reg2UsdStage(greg, stage = None) :
 
     return stage
 
-def geant4Logical2Usd(glogical, primpath, stage) :
+def geant4Logical2Usd(glogical,
+                      primpath,
+                      stage) :
 
     # logical path
     path_logical = primpath+glogical.name
@@ -38,7 +41,9 @@ def geant4Logical2Usd(glogical, primpath, stage) :
 def geant4Assembly2Usd(assembly, primpath, stage) :
     print("geant4Assembly2Usd", assembly, primpath)
 
-def geant4Physical2Usd(gphysical, primpath, stage) :
+def geant4Physical2Usd(gphysical,
+                       primpath,
+                       stage) :
 
     # physical path
     path_physical = primpath+gphysical.name
@@ -58,17 +63,26 @@ def geant4Physical2Usd(gphysical, primpath, stage) :
     # update
     uphysical.Update()
 
-def geant4Solid2Usd(gsolid, primpath, stage) :
+def geant4Solid2Usd(gsolid,
+                    primpath, stage) :
     print("geant4Solid2Usd", gsolid, primpath)
 
     if gsolid.type == "Box":
         geant4Box2Usd(gsolid, primpath, stage)
     elif gsolid.type == "Tubs":
         geant4Tubs2Usd(gsolid, primpath, stage)
+    elif gsolid.type == "Union":
+        geant4Union2Usd(gsolid, primpath, stage)
+    elif gsolid.type == "Subtraction" :
+        geant4Subtraction2Usd(gsolid, primpath, stage)
+    elif gsolid.type == "Intersection" :
+        geant4Intersection2Usd(gsolid, primpath, stage)
     else :
         print("Solid not found")
 
-def geant4Box2Usd(gbox, primpath, stage) :
+def geant4Box2Usd(gbox,
+                  primpath,
+                  stage) :
     print("geant4Box2Usd", gbox, primpath)
 
     # solid path
@@ -89,7 +103,9 @@ def geant4Box2Usd(gbox, primpath, stage) :
     # update
     ubox.Update()
 
-def geant4Tubs2Usd(gtubs, primpath, stage) :
+def geant4Tubs2Usd(gtubs,
+                   primpath,
+                   stage) :
     print("geant4Tubs2Usb", gtubs, primpath)
 
     # solid path
@@ -113,3 +129,89 @@ def geant4Tubs2Usd(gtubs, primpath, stage) :
 
     # update
     utubs.Update()
+
+def geant4Union2Usd(gunion,
+                    primpath,
+                    stage):
+    print("geant4Union2Usd", gunion, primpath)
+
+    # solid path
+    path_solid = primpath+gunion.name
+
+    # create union
+    uunion = G4.Union.Define(stage, path_solid)
+
+    # solid1
+    geant4Solid2Usd(gunion.obj1, path_solid+"/solid1/", stage)
+
+    # solid2 which is displaced
+    udisplaced = G4.DisplacedSolid.Define(stage, path_solid+"/solid2")
+    geant4Solid2Usd(gunion.obj2, path_solid+"/solid2/", stage)
+
+    # set displacement and rotation of displaced
+
+
+    # set variables
+    result = UsdGeom.Mesh.Define(stage, path_solid+"/result")
+    uunion.GetSolid1primAttr().Set("solid1")
+    uunion.GetSolid2primAttr().Set("solid2")
+    uunion.GetSolid3primAttr().Set("result")
+
+    uunion.Update()
+
+def geant4Subtraction2Usd(gunion,
+                          primpath,
+                          stage):
+    print("geant4Subtraction2Usd", gunion, primpath)
+
+    # solid path
+    path_solid = primpath+gunion.name
+
+    # create union
+    usubtr = G4.Subtraction.Define(stage, path_solid)
+
+    # solid1
+    geant4Solid2Usd(gunion.obj1, path_solid+"/solid1/", stage)
+
+    # solid2 which is displaced
+    udisplaced = G4.DisplacedSolid.Define(stage, path_solid+"/solid2")
+    geant4Solid2Usd(gunion.obj2, path_solid+"/solid2/", stage)
+
+    # set displacement and rotation of displaced
+
+
+    # set variables
+    result = UsdGeom.Mesh.Define(stage, path_solid+"/result")
+    usubtr.GetSolid1primAttr().Set("solid1")
+    usubtr.GetSolid2primAttr().Set("solid2")
+    usubtr.GetSolid3primAttr().Set("result")
+
+    usubtr.Update()
+
+def geant4Intersection2Usd(gunion,
+                           primpath,
+                           stage):
+    print("geant4Intersection2Usd", gunion, primpath)
+
+    # solid path
+    path_solid = primpath+gunion.name
+
+    # create union
+    uinter = G4.Intersection.Define(stage, path_solid)
+
+    # solid1
+    geant4Solid2Usd(gunion.obj1, path_solid+"/solid1/", stage)
+
+    # solid2 which is displaced
+    udisplaced = G4.DisplacedSolid.Define(stage, path_solid+"/solid2")
+    geant4Solid2Usd(gunion.obj2, path_solid+"/solid2/", stage)
+
+    # set displacement and rotation of displaced
+
+    # set variables
+    result = UsdGeom.Mesh.Define(stage, path_solid+"/result")
+    uinter.GetSolid1primAttr().Set("solid1")
+    uinter.GetSolid2primAttr().Set("solid2")
+    uinter.GetSolid3primAttr().Set("result")
+
+    uinter.Update()
