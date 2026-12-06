@@ -77,10 +77,14 @@ def geant4Box2Usd(gbox, primpath, stage) :
     # create box
     ubox = G4.Box.Define(stage,path_solid)
 
+    # units
+    from ..gdml import Units as _Units
+    lunit = _Units.unit(gbox.lunit)
+
     # update parameters
-    ubox.GetXAttr().Set(gbox.pX.eval())
-    ubox.GetYAttr().Set(gbox.pY.eval())
-    ubox.GetZAttr().Set(gbox.pZ.eval())
+    ubox.GetXAttr().Set(gbox.pX.eval()*lunit)
+    ubox.GetYAttr().Set(gbox.pY.eval()*lunit)
+    ubox.GetZAttr().Set(gbox.pZ.eval()*lunit)
 
     # update
     ubox.Update()
@@ -94,12 +98,17 @@ def geant4Tubs2Usd(gtubs, primpath, stage) :
     # create tubs
     utubs = G4.Tubs.Define(stage,path_solid)
 
+    # units
+    from ..gdml import Units as _Units
+    lunit = _Units.unit(gbox.lunit)
+    aunit = _Units.unit(gtubs.aunit)
+
     # update parameters
-    utubs.GetRMinAttr().Set(gtubs.pRMin.eval())
-    utubs.GetRMaxAttr().Set(gtubs.pRMax.eval())
-    utubs.GetZAttr().Set(gtubs.pDz.eval())
-    utubs.GetSPhiAttr().Set(gtubs.pSPhi.eval())
-    utubs.GetDPhiAttr().Set(gtubs.pDPhi.eval())
+    utubs.GetRMinAttr().Set(gtubs.pRMin.eval()*lunit)
+    utubs.GetRMaxAttr().Set(gtubs.pRMax.eval()*lunit)
+    utubs.GetZAttr().Set(gtubs.pDz.eval()*lunit)
+    utubs.GetSPhiAttr().Set(gtubs.pSPhi.eval()*aunit)
+    utubs.GetDPhiAttr().Set(gtubs.pDPhi.eval()*aunit)
     utubs.GetNsliceAttr().Set(gtubs.nslice)
 
     # update
