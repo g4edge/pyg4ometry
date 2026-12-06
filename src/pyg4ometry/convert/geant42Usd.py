@@ -301,7 +301,7 @@ def geant4Intersection2Usd(ginter,
     # check registry
     if ureg :
         uinter_path = ureg.findSolid(ginter.name)
-        if ubox_path is not None:
+        if uinter_path is not None:
             uinter.GetPrim().GetReferences().AddInternalReference(uinter_path)
             return uinter
 
