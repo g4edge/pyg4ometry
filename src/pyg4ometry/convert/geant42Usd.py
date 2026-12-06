@@ -124,13 +124,13 @@ def geant4Tubs2Usd(gtubs,
 
     # units
     from ..gdml import Units as _Units
-    lunit = _Units.unit(gbox.lunit)
+    lunit = _Units.unit(gtubs.lunit)
     aunit = _Units.unit(gtubs.aunit)
 
     # update parameters
     utubs.GetRMinAttr().Set(gtubs.pRMin.eval()*lunit)
     utubs.GetRMaxAttr().Set(gtubs.pRMax.eval()*lunit)
-    utubs.GetZAttr().Set(gtubs.pDz.eval()*lunit)
+    utubs.GetZAttr().Set(gtubs.pDz.eval()*lunit/2)
     utubs.GetSPhiAttr().Set(gtubs.pSPhi.eval()*aunit)
     utubs.GetDPhiAttr().Set(gtubs.pDPhi.eval()*aunit)
     utubs.GetNsliceAttr().Set(gtubs.nslice)
