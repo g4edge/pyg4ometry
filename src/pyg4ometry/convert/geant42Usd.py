@@ -70,17 +70,21 @@ def geant4Solid2Usd(gsolid,
     print("geant4Solid2Usd", gsolid, primpath)
 
     if gsolid.type == "Box":
-        geant4Box2Usd(gsolid, primpath, stage)
+        usolid = geant4Box2Usd(gsolid, primpath, stage)
     elif gsolid.type == "Tubs":
-        geant4Tubs2Usd(gsolid, primpath, stage)
+        usolid = geant4Tubs2Usd(gsolid, primpath, stage)
     elif gsolid.type == "Union":
-        geant4Union2Usd(gsolid, primpath, stage)
+        usolid =geant4Union2Usd(gsolid, primpath, stage)
     elif gsolid.type == "Subtraction" :
-        geant4Subtraction2Usd(gsolid, primpath, stage)
+        usolid = geant4Subtraction2Usd(gsolid, primpath, stage)
     elif gsolid.type == "Intersection" :
-        geant4Intersection2Usd(gsolid, primpath, stage)
+        usolid = geant4Intersection2Usd(gsolid, primpath, stage)
+    elif gsolid.type == "MultiUnion" :
+        usolid = geant4MultiUnion2Usd(gsolid, primpath, stage)
     else :
         print("Solid not found")
+
+    return usolid
 
 def geant4Box2Usd(gbox,
                   primpath,
@@ -104,6 +108,8 @@ def geant4Box2Usd(gbox,
 
     # update
     ubox.Update()
+
+    return ubox
 
 def geant4Tubs2Usd(gtubs,
                    primpath,
@@ -132,6 +138,8 @@ def geant4Tubs2Usd(gtubs,
     # update
     utubs.Update()
 
+    return utubs
+
 def geant4Union2Usd(gunion,
                     primpath,
                     stage):
@@ -144,7 +152,7 @@ def geant4Union2Usd(gunion,
     uunion = G4.Union.Define(stage, path_solid)
 
     # solid1
-    geant4Solid2Usd(gunion.obj1, path_solid+"/", stage)
+    usolid1 = geant4Solid2Usd(gunion.obj1, path_solid+"/", stage)
 
     # solid2 which is displaced
     udisplaced = G4.DisplacedSolid.Define(stage, path_solid+"/solid2")
@@ -160,12 +168,18 @@ def geant4Union2Usd(gunion,
     # create output mesh
     result = UsdGeom.Mesh.Define(stage, path_solid+"/result")
 
+    # make dependents invisible
+    UsdGeom.Imageable(udisplaced).MakeInvisible()
+    UsdGeom.Imageable(usolid1).MakeInvisible()
+
     # set variables
     uunion.GetSolid1primAttr().Set(gunion.obj1.name)
     uunion.GetSolid2primAttr().Set("solid2")
     uunion.GetSolid3primAttr().Set("result")
 
     uunion.Update()
+
+    return uunion
 
 def geant4Subtraction2Usd(gsubtr,
                           primpath,
@@ -179,7 +193,7 @@ def geant4Subtraction2Usd(gsubtr,
     usubtr = G4.Subtraction.Define(stage, path_solid)
 
     # solid1
-    geant4Solid2Usd(gsubtr.obj1, path_solid+"/", stage)
+    solid1 = geant4Solid2Usd(gsubtr.obj1, path_solid+"/", stage)
 
     # solid2 which is displaced
     udisplaced = G4.DisplacedSolid.Define(stage, path_solid+"/solid2")
@@ -192,6 +206,10 @@ def geant4Subtraction2Usd(gsubtr,
     udisplaced.GetRotationAttr().Set(rot)
     udisplaced.Update()
 
+    # make dependents invisible
+    UsdGeom.Imageable(udisplaced).MakeInvisible()
+    UsdGeom.Imageable(usolid1).MakeInvisible()
+
     # set variables
     result = UsdGeom.Mesh.Define(stage, path_solid+"/result")
     usubtr.GetSolid1primAttr().Set(gsubtr.obj1.name)
@@ -199,6 +217,8 @@ def geant4Subtraction2Usd(gsubtr,
     usubtr.GetSolid3primAttr().Set("result")
 
     usubtr.Update()
+
+    return usubtr
 
 def geant4Intersection2Usd(ginter,
                            primpath,
@@ -212,7 +232,7 @@ def geant4Intersection2Usd(ginter,
     uinter = G4.Intersection.Define(stage, path_solid)
 
     # solid1
-    geant4Solid2Usd(ginter.obj1, path_solid+"/", stage)
+    usolid1 = geant4Solid2Usd(ginter.obj1, path_solid+"/", stage)
 
     # solid2 which is displaced
     udisplaced = G4.DisplacedSolid.Define(stage, path_solid+"/solid2")
@@ -225,6 +245,10 @@ def geant4Intersection2Usd(ginter,
     udisplaced.GetRotationAttr().Set(rot)
     udisplaced.Update()
 
+    # make dependents invisible
+    UsdGeom.Imageable(udisplaced).MakeInvisible()
+    UsdGeom.Imageable(usolid1).MakeInvisible()
+
     # set variables
     result = UsdGeom.Mesh.Define(stage, path_solid+"/result")
     uinter.GetSolid1primAttr().Set(ginter.obj1.name)
@@ -232,3 +256,42 @@ def geant4Intersection2Usd(ginter,
     uinter.GetSolid3primAttr().Set("result")
 
     uinter.Update()
+
+    return uinter
+
+def geant4MultiUnion2Usd(gmultiu,
+                         primpath,
+                         stage):
+    print("geant4MultiUnion2Usd", gmultiu, primpath)
+
+    # solid path
+    path_solid = primpath+gmultiu.name
+
+    # create multiunion
+    umultiu = G4.MultiUnion.Define(stage, path_solid)
+
+    # loop over dependents
+    dependentNames = []
+    for i, (s, t) in enumerate(zip(gmultiu.objects, gmultiu.transformations)) :
+        udisplaced = G4.DisplacedSolid.Define(stage, path_solid+"/solid"+str(i))
+        geant4Solid2Usd(s, path_solid+"/solid"+str(i)+"/", stage)
+
+        # set displacement and rotation of displaced
+        tra = tuple(t[1].eval())
+        rot = tuple([r / _np.pi * 180 for r in t[0].eval()])
+        udisplaced.GetTranslationAttr().Set(tra)
+        udisplaced.GetRotationAttr().Set(rot)
+        udisplaced.Update()
+
+        # make dependents invisible
+        UsdGeom.Imageable(udisplaced).MakeInvisible() # set invisible
+
+        dependentNames.append("solid"+str(i))
+
+    result = UsdGeom.Mesh.Define(stage, path_solid+"/result")
+    umultiu.GetSolidprimsAttr().Set(dependentNames)
+    umultiu.GetSolid3primAttr().Set("result")
+
+    umultiu.Update()
+
+    return umultiu
