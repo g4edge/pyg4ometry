@@ -203,11 +203,11 @@ def geant4Union2Usd(gunion,
             return uunion
 
     # solid1
-    usolid1 = geant4Solid2Usd(gunion.obj1, path_solid+"/", stage)
+    usolid1 = geant4Solid2Usd(gunion.obj1, path_solid+"/", stage, ureg)
 
     # solid2 which is displaced
     udisplaced = G4.DisplacedSolid.Define(stage, path_solid+"/solid2")
-    geant4Solid2Usd(gunion.obj2, path_solid+"/solid2/", stage)
+    geant4Solid2Usd(gunion.obj2, path_solid+"/solid2/", stage, ureg)
 
     # set displacement and rotation of displaced
     tra = tuple(gunion.tra2[1].eval())
@@ -255,11 +255,11 @@ def geant4Subtraction2Usd(gsubtr,
             usubtr.GetPrim().GetReferences().AddInternalReference(usubtr_path)
             return usubtr
     # solid1
-    usolid1 = geant4Solid2Usd(gsubtr.obj1, path_solid+"/", stage)
+    usolid1 = geant4Solid2Usd(gsubtr.obj1, path_solid+"/", stage, ureg)
 
     # solid2 which is displaced
     udisplaced = G4.DisplacedSolid.Define(stage, path_solid+"/solid2")
-    geant4Solid2Usd(gsubtr.obj2, path_solid+"/solid2/", stage)
+    geant4Solid2Usd(gsubtr.obj2, path_solid+"/solid2/", stage, ureg)
 
     # set displacement and rotation of displaced
     tra = tuple(gsubtr.tra2[1].eval())
@@ -306,11 +306,11 @@ def geant4Intersection2Usd(ginter,
             return uinter
 
     # solid1
-    usolid1 = geant4Solid2Usd(ginter.obj1, path_solid+"/", stage)
+    usolid1 = geant4Solid2Usd(ginter.obj1, path_solid+"/", stage, ureg)
 
     # solid2 which is displaced
     udisplaced = G4.DisplacedSolid.Define(stage, path_solid+"/solid2")
-    geant4Solid2Usd(ginter.obj2, path_solid+"/solid2/", stage)
+    geant4Solid2Usd(ginter.obj2, path_solid+"/solid2/", stage, ureg)
 
     # set displacement and rotation of displaced
     tra = tuple(ginter.tra2[1].eval())
@@ -360,7 +360,7 @@ def geant4MultiUnion2Usd(gmultiu,
     dependentNames = []
     for i, (s, t) in enumerate(zip(gmultiu.objects, gmultiu.transformations)) :
         udisplaced = G4.DisplacedSolid.Define(stage, path_solid+"/solid"+str(i))
-        geant4Solid2Usd(s, path_solid+"/solid"+str(i)+"/", stage)
+        geant4Solid2Usd(s, path_solid+"/solid"+str(i)+"/", stage, ureg)
 
         # set displacement and rotation of displaced
         tra = tuple(t[1].eval())

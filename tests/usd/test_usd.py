@@ -73,7 +73,7 @@ def test_USD_T030_Intersection(tmptestdir, testdata):
     r = t['logicalVolume'].registry
     ureg = _usd.Registry()
     stage = Usd.Stage.CreateNew("T030_Intersection.usda")
-    s = _convert.geant4Reg2UsdStage(r)
+    s = _convert.geant4Reg2UsdStage(r, stage = stage, ureg = ureg)
     s.Save()
 
 def test_USD_T031_MultiUnion(tmptestdir, testdata):
