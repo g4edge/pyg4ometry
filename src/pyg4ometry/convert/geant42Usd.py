@@ -6,7 +6,8 @@ except ImportError:
 import numpy as _np
 
 def geant4Reg2UsdStage(greg,
-                       stage = None) :
+                       stage = None,
+                       ureg = None) :
 
     if not stage :
         stage = Usd.Stage.CreateInMemory()
@@ -20,7 +21,8 @@ def geant4Reg2UsdStage(greg,
 
 def geant4Logical2Usd(glogical,
                       primpath,
-                      stage) :
+                      stage,
+                      ureg = None) :
 
     # logical path
     path_logical = primpath+glogical.name
@@ -45,7 +47,8 @@ def geant4Assembly2Usd(assembly, primpath, stage) :
 
 def geant4Physical2Usd(gphysical,
                        primpath,
-                       stage) :
+                       stage,
+                       ureg = None) :
 
     # physical path
     path_physical = primpath+gphysical.name
@@ -66,9 +69,14 @@ def geant4Physical2Usd(gphysical,
     uphysical.Update()
 
 def geant4Solid2Usd(gsolid,
-                    primpath, stage) :
+                    primpath,
+                    stage,
+                    ureg = None) :
     print("geant4Solid2Usd", gsolid, primpath)
 
+    # first search the registry
+
+    # if not stored in registry, create usd object
     if gsolid.type == "Box":
         usolid = geant4Box2Usd(gsolid, primpath, stage)
     elif gsolid.type == "Tubs":
@@ -88,7 +96,8 @@ def geant4Solid2Usd(gsolid,
 
 def geant4Box2Usd(gbox,
                   primpath,
-                  stage) :
+                  stage,
+                  ureg = None) :
     print("geant4Box2Usd", gbox, primpath)
 
     # solid path
@@ -113,7 +122,8 @@ def geant4Box2Usd(gbox,
 
 def geant4Tubs2Usd(gtubs,
                    primpath,
-                   stage) :
+                   stage,
+                   ureg = None) :
     print("geant4Tubs2Usb", gtubs, primpath)
 
     # solid path
@@ -142,7 +152,8 @@ def geant4Tubs2Usd(gtubs,
 
 def geant4Union2Usd(gunion,
                     primpath,
-                    stage):
+                    stage,
+                    ureg = None):
     print("geant4Union2Usd", gunion, primpath)
 
     # solid path
@@ -183,7 +194,8 @@ def geant4Union2Usd(gunion,
 
 def geant4Subtraction2Usd(gsubtr,
                           primpath,
-                          stage):
+                          stage,
+                          ureg = None):
     print("geant4Subtraction2Usd", gsubtr, primpath)
 
     # solid path
@@ -222,7 +234,8 @@ def geant4Subtraction2Usd(gsubtr,
 
 def geant4Intersection2Usd(ginter,
                            primpath,
-                           stage):
+                           stage,
+                           ureg = None):
     print("geant4Intersection2Usd", ginter, primpath)
 
     # solid path
@@ -261,7 +274,8 @@ def geant4Intersection2Usd(ginter,
 
 def geant4MultiUnion2Usd(gmultiu,
                          primpath,
-                         stage):
+                         stage,
+                         ureg = None):
     print("geant4MultiUnion2Usd", gmultiu, primpath)
 
     # solid path
