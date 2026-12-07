@@ -43,6 +43,17 @@ def test_USD_T002_Tubs(tmptestdir, testdata):
     s = _convert.geant4Reg2UsdStage(r, stage = stage, ureg = ureg)
     s.Save()
 
+def test_USD_T004_Cons(tmptestdir, testdata):
+    t = T004_Cons.Test(vis=False,
+                       writeNISTMaterials=False,
+                       outputPath=tmptestdir,
+                       refFilePath=testdata["gdml/T002_Tubs.gdml"])
+    r = t['logicalVolume'].registry
+    ureg = _usd.Registry()
+    stage = Usd.Stage.CreateNew("T004_Cons.usda")
+    s = _convert.geant4Reg2UsdStage(r, stage = stage, ureg = ureg)
+    s.Save()
+
 def test_USD_T028_Union(tmptestdir, testdata):
     t = T028_Union.Test(vis=False,interactive=False,
                         writeNISTMaterials=False,

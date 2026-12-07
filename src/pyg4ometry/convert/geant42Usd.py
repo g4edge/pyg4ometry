@@ -92,6 +92,8 @@ def geant4Solid2Usd(gsolid,
         usolid = geant4Box2Usd(gsolid, primpath, stage, ureg)
     elif gsolid.type == "Tubs":
         usolid = geant4Tubs2Usd(gsolid, primpath, stage, ureg)
+    elif gsolid.type == "Cons":
+        usolid = geant4Cons2Usd(gsolid, primpath, stage, ureg)
     elif gsolid.type == "Union":
         usolid =geant4Union2Usd(gsolid, primpath, stage, ureg)
     elif gsolid.type == "Subtraction" :
@@ -182,6 +184,49 @@ def geant4Tubs2Usd(gtubs,
         ureg.addSolid(gtubs.name, utubs)
 
     return utubs
+
+def geant4Cons2Usd(gcons,
+                   primpath,
+                   stage,
+                   ureg = None) :
+    # print("geant4Tubs2Usb", gtubs, primpath)
+
+    # solid path
+    path_solid = primpath+gcons.name
+
+    # create tubs
+    ucons = G4.Cons.Define(stage,path_solid)
+
+    # check registry
+    if ureg :
+        ucons_path = ureg.findSolid(gcons.name)
+        if ucons_path is not None:
+            ucons.GetPrim().GetReferences().AddInternalReference(ucons_path)
+            return ucons
+
+    # units
+    from ..gdml import Units as _Units
+    lunit = _Units.unit(gcons.lunit)
+    aunit = _Units.unit(gcons.aunit)
+
+    # update parameters
+    ucons.GetRMin1Attr().Set(gcons.pRmin1.eval()*lunit)
+    ucons.GetRMax1Attr().Set(gcons.pRmax1.eval()*lunit)
+    ucons.GetRMin2Attr().Set(gcons.pRmin2.eval()*lunit)
+    ucons.GetRMax2Attr().Set(gcons.pRmax2.eval()*lunit)
+    ucons.GetZAttr().Set(gcons.pDz.eval()*lunit/2)
+    ucons.GetSPhiAttr().Set(gcons.pSPhi.eval()*aunit)
+    ucons.GetDPhiAttr().Set(gcons.pDPhi.eval()*aunit)
+    ucons.GetNsliceAttr().Set(gcons.nslice)
+
+    # update
+    ucons.Update()
+
+    # add to registry
+    if ureg :
+        ureg.addSolid(gcons.name, ucons)
+
+    return ucons
 
 def geant4Union2Usd(gunion,
                     primpath,
