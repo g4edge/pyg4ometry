@@ -5,7 +5,10 @@ import pyg4ometry.usd as _usd
 import pyg4ometry.convert as _convert
 import pytest
 
-from pxr import Usd, UsdGeom, Gf, Sdf, G4
+try :
+    from pxr import Usd, UsdGeom, Gf, Sdf, G4
+except ImportError :
+    pass
 
 geant4_dir = Path(__file__).resolve().parent / "../geant4"
 

@@ -1,7 +1,7 @@
 try:
     from pxr import Usd, UsdGeom, Gf, Sdf, G4
 except ImportError:
-    UsdGeomMesh = object
+    pass
 
 import numpy as _np
 
