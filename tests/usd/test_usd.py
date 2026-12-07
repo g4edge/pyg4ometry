@@ -94,6 +94,6 @@ def test_USD_T101_physical_logical(tmptestdir, testdata):
                                    refFilePath=testdata["gdml/T101_physical_logical.gdml"])
     r = t['logicalVolume'].registry
     ureg = _usd.Registry()
-    stage = Usd.Stage.CreateNew("T101_physical_logicla.usda")
+    stage = Usd.Stage.CreateNew("T101_physical_logical.usda")
     s = _convert.geant4Reg2UsdStage(r, stage = stage, ureg = ureg)
     s.Save()
