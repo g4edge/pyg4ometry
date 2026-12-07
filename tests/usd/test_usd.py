@@ -14,6 +14,7 @@ sys.path.append(geant4_dir)
 import T001_Box
 import T002_Tubs
 import T004_Cons
+import T009_Orb
 import T028_Union
 import T029_Subtraction
 import T030_Intersection
@@ -54,6 +55,18 @@ def test_USD_T004_Cons(tmptestdir, testdata):
     stage = Usd.Stage.CreateNew("T004_Cons.usda")
     s = _convert.geant4Reg2UsdStage(r, stage = stage, ureg = ureg)
     s.Save()
+
+def test_USD_T009_Orb(tmptestdir, testdata):
+    t = T009_Orb.Test(vis=False,
+                      writeNISTMaterials=False,
+                      outputPath=tmptestdir,
+                      refFilePath=testdata["gdml/T009_Orb.gdml"])
+    r = t['logicalVolume'].registry
+    ureg = _usd.Registry()
+    stage = Usd.Stage.CreateNew("T009_Orb.usda")
+    s = _convert.geant4Reg2UsdStage(r, stage = stage, ureg = ureg)
+    s.Save()
+
 
 def test_USD_T028_Union(tmptestdir, testdata):
     t = T028_Union.Test(vis=False,interactive=False,

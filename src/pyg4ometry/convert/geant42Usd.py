@@ -94,6 +94,8 @@ def geant4Solid2Usd(gsolid,
         usolid = geant4Tubs2Usd(gsolid, primpath, stage, ureg)
     elif gsolid.type == "Cons":
         usolid = geant4Cons2Usd(gsolid, primpath, stage, ureg)
+    elif gsolid.type == "Orb" :
+        usolid = geant4Orb2Usd(gsolid, primpath, stage, ureg)
     elif gsolid.type == "Union":
         usolid =geant4Union2Usd(gsolid, primpath, stage, ureg)
     elif gsolid.type == "Subtraction" :
@@ -227,6 +229,43 @@ def geant4Cons2Usd(gcons,
         ureg.addSolid(gcons.name, ucons)
 
     return ucons
+
+def geant4Orb2Usd(gorb,
+                  primpath,
+                  stage,
+                  ureg = None) :
+    # print("geant4Tubs2Usb", gtubs, primpath)
+
+    # solid path
+    path_solid = primpath+gorb.name
+
+    # create tubs
+    uorb = G4.Orb.Define(stage,path_solid)
+
+    # check registry
+    if ureg :
+        uorb_path = ureg.findSolid(gorb.name)
+        if uorb_path is not None:
+            uorb.GetPrim().GetReferences().AddInternalReference(uorb_path)
+            return uorb
+
+    # units
+    from ..gdml import Units as _Units
+    lunit = _Units.unit(gorb.lunit)
+
+    # update parameters
+    uorb.GetRMaxAttr().Set(gorb.pRMax.eval()*lunit)
+    uorb.GetNsliceThetaAttr().Set(gorb.nstack)
+    uorb.GetNslicePhiAttr().Set(gorb.nslice)
+
+    # update
+    uorb.Update()
+
+    # add to registry
+    if ureg :
+        ureg.addSolid(gorb.name, uorb)
+
+    return uorb
 
 def geant4Union2Usd(gunion,
                     primpath,
