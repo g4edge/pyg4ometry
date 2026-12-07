@@ -13,6 +13,7 @@ sys.path.append(geant4_dir)
 
 import T001_Box
 import T002_Tubs
+import T004_Cons
 import T028_Union
 import T029_Subtraction
 import T030_Intersection
@@ -47,7 +48,7 @@ def test_USD_T004_Cons(tmptestdir, testdata):
     t = T004_Cons.Test(vis=False,
                        writeNISTMaterials=False,
                        outputPath=tmptestdir,
-                       refFilePath=testdata["gdml/T002_Tubs.gdml"])
+                       refFilePath=testdata["gdml/T004_Cons.gdml"])
     r = t['logicalVolume'].registry
     ureg = _usd.Registry()
     stage = Usd.Stage.CreateNew("T004_Cons.usda")
