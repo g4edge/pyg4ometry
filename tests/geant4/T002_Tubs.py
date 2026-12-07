@@ -105,7 +105,6 @@ def Test(
 
     meshInfo = tl.mesh.localmesh.info()
 
-
     # test extent of physical volume
     extentBB = wl.extent(includeBoundingSolid=True)
     extent = wl.extent(includeBoundingSolid=False)
@@ -118,10 +117,8 @@ def Test(
         v.addAxes(_vi.axesFromExtents(extentBB)[0])
         v.view(interactive=interactive)
 
-    return {"meshInfo": meshInfo,
-            "logicalVolume": wl,
-            "vtkViewer": v,
-            "registry": reg}
+    return {"meshInfo": meshInfo, "logicalVolume": wl, "vtkViewer": v, "registry": reg}
+
 
 if __name__ == "__main__":
     Test()

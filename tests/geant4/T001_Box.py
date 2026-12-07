@@ -103,10 +103,7 @@ def Test(
         v.addAxes(_vi.axesFromExtents(extentBB)[0])
         v.view(interactive=interactive)
 
-    return {"meshInfo": meshInfo,
-            "logicalVolume": wl,
-            "vtkViewer": v,
-            "registry": reg}
+    return {"meshInfo": meshInfo, "logicalVolume": wl, "vtkViewer": v, "registry": reg}
 
 
 if __name__ == "__main__":
