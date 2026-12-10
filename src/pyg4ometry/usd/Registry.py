@@ -21,4 +21,3 @@ class Registry:
         if name in self.logicalVolumeDict:
             return self.logicalVolumeDict[name]
         return None
-
