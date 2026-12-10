@@ -24,7 +24,8 @@ import T030_Intersection
 import T031_MultiUnion
 import T101_physical_logical
 
-pytestmark = pytest.mark.xfail(run=True, strict=False, reason="requires USD G4")
+# pytestmark = pytest.mark.xfail(run=True, strict=False, reason="requires USD G4")
+pytestmark = pytest.mark.skip(reason="requires USD G4")
 
 
 def test_USD_T001_Box(tmptestdir, testdata):
