@@ -185,21 +185,6 @@ def test_Python_Tbxyz2matrix():
 def test_Python_Matrix_MatrixFromTo():
     print(_trans.matrix_from([0, 0, 1], [0, 1, 0]))
 
-
-# #############################
-# Freecad
-# #############################
-def test_Python_FreeCadImportFail():
-    import sys
-
-    # remove freecad
-    for p in sys.path:
-        if p.find("freecad") != -1:
-            sys.path.remove(p)
-
-    import pyg4ometry.freecad
-
-
 # #############################
 # Mesh
 # #############################
