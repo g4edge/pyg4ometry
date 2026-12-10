@@ -22,6 +22,3 @@ class Registry:
             return self.logicalVolumeDict[name]
         return None
 
-    def print(self):
-        print(self.solidDict)
-        print(self.logicalVolumeDict)
