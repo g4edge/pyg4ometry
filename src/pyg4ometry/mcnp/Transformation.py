@@ -21,7 +21,6 @@ class TR:
 
     .. math::
 
-        \begin{equation}
         \begin{bmatrix}
         xx' & yx' & zx' \\
         xy' & yy' & zy' \\
@@ -33,7 +32,6 @@ class TR:
         0 & 1 & 0 \\
         0 & 0 & 1
         \end{bmatrix}
-        \end{equation}
 
     For `displacementOrigin = 1` the displacement vector is the location of the origin of the
     auxiliary coordinate system, defined in the main system. (DEFAULT). For `displacementOrigin = -1`,
