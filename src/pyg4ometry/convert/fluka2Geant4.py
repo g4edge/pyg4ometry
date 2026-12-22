@@ -116,10 +116,16 @@ def _flukaRegistryToG4Registry(flukareg, regions, worldinfo, aabbinfo):
     f2g4mat = _makeFlukaToG4MaterialsMap(flukareg, greg)
     wlv = _makeWorldVolume(_getWorldDimensions(worldinfo.dimensions), worldinfo.material, greg)
     regionNamesToLVs = {}
+    skipped_null = []
     for region in regions:
         name = region.name
-        region_solid = region.geant4Solid(greg, aabb=aabbinfo.aabbMap)
-
+        try:
+            region_solid = region.geant4Solid(greg, aabb=aabbinfo.aabbMap)
+        except Exception as exc:
+            if "NullMesh" in type(exc).__name__ or "NullMesh" in str(exc):
+                skipped_null.append(name)
+                continue
+            raise
         try:
             materialName = flukareg.assignmas[name]
         except KeyError:
@@ -148,6 +154,10 @@ def _flukaRegistryToG4Registry(flukareg, regions, worldinfo, aabbinfo):
         _convertLatticeCells(greg, flukareg, wlv, aabbinfo.regionZoneAABBs, regionNamesToLVs)
     except UnboundLocalError:
         pass
+    if skipped_null:
+        _warnings.warn(
+            f"regions with empty mesh skipped: {len(skipped_null)} ({', '.join(skipped_null[:8])})"
+        )
     greg.setWorld(wlv.name)
 
     return greg
