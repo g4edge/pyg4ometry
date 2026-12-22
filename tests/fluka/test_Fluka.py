@@ -140,6 +140,11 @@ import T713_ZEC_minimisation
 
 import T801_filter_redundant_halfspaces
 import T803_material_element
+import T804_material_mass_fraction
+import T805_material_volume_fraction
+import T806_material_atomic_fraction
+import T807_material_builtin
+
 
 import T901_cube_from_XYP_XZP_YZP
 import T902_cube_from_six_PLAs
@@ -1291,6 +1296,42 @@ def test_PythonFluka_T803_material_element(tmptestdir, testdata):
         interactive=False,
         outputPath=tmptestdir,
         refFilePath=testdata["fluka/T803_material_element.inp"],
+    )
+
+
+def test_PythonFluka_T804_material_mass_fraction(tmptestdir, testdata):
+    T804_material_mass_fraction.Test(
+        vis=False,
+        interactive=False,
+        # outputPath=tmptestdir,
+        # refFilePath=testdata["fluka/T803_material_element.inp"],
+    )
+
+
+def test_PythonFluka_T805_material_volume_fraction(tmptestdir, testdata):
+    T805_material_volume_fraction.Test(
+        vis=False,
+        interactive=False,
+        # outputPath=tmptestdir,
+        # refFilePath=testdata["fluka/T803_material_element.inp"],
+    )
+
+
+def test_PythonFluka_T806_material_atomic_fraction(tmptestdir, testdata):
+    T806_material_atomic_fraction.Test(
+        vis=False,
+        interactive=False,
+        # outputPath=tmptestdir,
+        # refFilePath=testdata["fluka/T803_material_element.inp"],
+    )
+
+
+def test_PythonFluka_T807_material_builtin(tmptestdir, testdata):
+    T807_material_builtin.Test(
+        vis=False,
+        interactive=False,
+        # outputPath=tmptestdir,
+        # refFilePath=testdata["fluka/T803_material_element.inp"],
     )
 
 

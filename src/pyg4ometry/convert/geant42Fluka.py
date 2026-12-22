@@ -1,4 +1,5 @@
 from .. import transformation as _transformation
+from ..gdml import Units as _Units
 from .. import geant4 as _geant4
 from .. import fluka as _fluka
 from .. import pycgal as _pycgal
@@ -6,6 +7,10 @@ from ..pycgal.core import PolygonProcessing as _PolygonProcessing
 from ..fluka.directive import (
     rotoTranslationFromTra2 as _rotoTranslationFromTra2,
 )
+from ..convert.fluka2g4materials import (
+    G4_MATERIALS_TO_FLUKA_BUILTIN as _G4_MATERIALS_TO_FLUKA_BUILTIN,
+)
+
 import numpy as _np
 import copy as _copy
 import scipy.linalg as _la
@@ -13,16 +18,26 @@ import scipy.linalg as _la
 # this should be refactored to rename namespaced (privately)
 from ..fluka.body import *
 
-# import matplotlib.pyplot as _plt
 
-
-def geant4Reg2FlukaReg(greg, logicalVolumeName="", bakeTransforms=False):
+def geant4Reg2FlukaReg(
+    greg,
+    logicalVolumeName="",
+    bakeTransforms=False,
+    useFlukaBuiltInMaterials=True,
+    useFlukaBuiltInElements=True,
+):
     """
     Convert a Geant4 model to a FLUKA one. This is done by handing over a complete
     pyg4ometry.geant4.Registry instance.
 
     :param greg: geant4 registry
     :type greg: pyg4ometry.geant4.Registry
+    :param logicalVolumeName: Name of logical volume to start from in the registry (default getWorldVolume())
+    :type logicalVolumeName: str
+    :param useFlukaBuiltInMaterials: whether to substitute NIST materials for known FLUKA builtin ones
+    :type useFlukaBuiltInMaterials: bool
+    :param useFlukaBuiltInElements: use FLUKA's elements in a custom material where available
+    :type useFlukaBuiltInElements: bool
 
     returns:  pyg4ometry.fluka.FlukaRegistry
     """
@@ -33,7 +48,9 @@ def geant4Reg2FlukaReg(greg, logicalVolumeName="", bakeTransforms=False):
         logi = greg.getWorldVolume()
     else:
         logi = greg.logicalVolumeDict[logicalVolumeName]
-    freg = geant4MaterialDict2Fluka(greg.materialDict, freg)
+    freg = geant4MaterialDict2Fluka(
+        greg.materialDict, freg, useFlukaBuiltInMaterials, useFlukaBuiltInElements
+    )
     freg = geant4Logical2Fluka(logi, freg, bakeTransforms)
 
     return freg
@@ -163,13 +180,10 @@ def geant4Logical2Fluka(logicalVolume, flukaRegistry=None, bakeTransforms=False)
     ###########################################
     if logicalVolume.type == "logical":
         materialName = logicalVolume.material.name
-        materialNameShort = flukaRegistry.materialShortName[materialName]
+        materialNameShort = flukaRegistry.materialLong2ShortName[materialName]
+        flukaMaterial = flukaRegistry.materials[materialNameShort]
+        flukaRegistry.addMaterialAssignments(flukaMaterial, flukaMotherRegion)
 
-        try:
-            flukaMaterial = flukaRegistry.materials[materialNameShort]
-            flukaRegistry.addMaterialAssignments(flukaMaterial, flukaMotherRegion)
-        except KeyError:
-            pass
     elif logicalVolume.type == "assembly":
         flukaRegistry.addMaterialAssignments("AIR", flukaMotherRegion)
 
@@ -249,13 +263,9 @@ def geant4PhysicalVolume2Fluka(
             )
 
         materialName = daughterVolumes[0].logicalVolume.material.name
-        materialNameShort = flukaRegistry.materialShortName[materialName]
-
-        try:
-            flukaMaterial = flukaRegistry.materials[materialNameShort]
-            flukaRegistry.addMaterialAssignments(flukaMaterial, flukaMotherRegion)
-        except KeyError:
-            pass
+        materialNameShort = flukaRegistry.materialLong2ShortName[materialName]
+        flukaMaterial = flukaRegistry.materials[materialNameShort]
+        flukaRegistry.addMaterialAssignments(flukaMaterial, flukaMotherRegion)
     else:
         # loop over daughters and remove from mother region
         for dv in physicalVolume.logicalVolume.daughterVolumes:
@@ -291,7 +301,7 @@ def geant4PhysicalVolume2Fluka(
         ):
             flukaRegistry.addRegion(flukaMotherRegion)
             materialName = physicalVolume.logicalVolume.material.name
-            materialNameShort = flukaRegistry.materialShortName[materialName]
+            materialNameShort = flukaRegistry.materialLong2ShortName[materialName]
 
             try:
                 flukaMaterial = flukaRegistry.materials[materialNameShort]
@@ -796,79 +806,152 @@ def geant4Solid2FlukaRegion(
     return fregion, flukaNameCount
 
 
-def geant4MaterialDict2Fluka(matr, freg):
-    for material in matr.items():
-        if isinstance(material[1], _geant4.Material):
-            materialNameShort = "M" + format(freg.iMaterials, "03")
-            # print(material[1].name, materialNameShort)
-            geant4Material2Fluka(material[1], freg, materialNameShort=materialNameShort)
-            freg.materialShortName[material[1].name] = materialNameShort
-            freg.iMaterials += 1
+def geant4MaterialDict2Fluka(
+    g4materialDict, freg, useFlukaBuiltInMaterials, useFlukaBuiltInElements
+):
+    """
+    Convert all the materials in the supplied dictionary of name to geant4 material object.
 
+    :param g4materialDict: Dictionary of name : material object
+    :type g4materialDict: dict(str, pyg4ometry.geant4.Material.Material)
+    :param freg: Fluka registry
+    :type freg: pyg4ometry.fluka.fluka_registry.Registry
+    :param useFlukaBuiltInMaterials: whether to substitute known FLUKA built-in materials.
+    :type useFlukaBuiltInMaterials: Bool
+    :param useFlukaBuiltInElements: whether to substitute known FLUKA built-in elements.
+    :type useFlukaBuiltInElements: Bool
+    """
+    for name, g4material in g4materialDict.items():
+        if isinstance(g4material, _geant4.Material):
+            geant4Material2Fluka(
+                g4material, freg, useFlukaBuiltInMaterials, useFlukaBuiltInElements
+            )
+        # else _geant4.Element or _geant4.Isotope aren't explicitly converted
+        # at this high level but only as dependencies of materials
     return freg
 
 
+def _getPressureFromMaterialInAtmospheres(g4material):
+    """
+    Return the pressure of a gas material in atm, or None if not a gas,
+    no pressure is set or no material is given.
+    """
+    if not g4material or g4material.state != "gas":
+        return None
+    pressure = g4material.state_variables["pressure"]
+    if pressure is None:
+        return None
+    # Convert to internal units, then to atm as required by FLUKA MAT-PROP.
+    pressureUnit = g4material.state_variables["pressure_unit"]
+    return pressure * _Units.unit(pressureUnit) / _Units.unit("atmosphere")
+
+
+def _nistElementDensity(z):
+    """Return the natural density in g/cm3 of the element with atomic number z from the NIST table."""
+    return _geant4.nist_materials_name_lookup(_geant4.nist_materials_z_lookup(z))["density"]
+
+
+def _builtInMaterial(g4MaterialName, freg):
+    """Return the registry's predefined FLUKA material for a Geant4 name and alias the name to it."""
+    # Reuse the predefined instance as it carries the density, Z and A, and may be
+    # shared by several Geant4 names (e.g. a single-component alias).
+    mat = freg._predefinedMaterials[_G4_MATERIALS_TO_FLUKA_BUILTIN[g4MaterialName]]
+    freg.addMaterialAlias(mat, g4MaterialName)
+    return mat
+
+
 def geant4Material2Fluka(
-    material, freg, suggestedDensity=None, elementSuffix=False, materialNameShort=None
+    g4material,
+    freg,
+    useFlukaBuiltInMaterials=True,
+    useFlukaBuiltInElements=True,
+    elementParentMaterial=None,
 ):
-    materialName = material.name
-    materialInstance = material
+    """
+    Convert a single material instance and return the converted object.
 
-    # materialNameStrip = makeStripName(materialName)
-
-    # ensure this name is unique
-    # i = 0
-    # while materialNameStrip in freg.materials:
-    #    if i == 0:
-    #        materialNameStrip += str(i)
-    #    else:
-    #        materialNameStrip[-1] = str(i)
-    # materialNameShort = makeShortName(materialNameStrip)
+    :param g4material: geant4 material instance
+    :type g4material: pyg4ometry.geant4._Material.Material, pyg4ometry.geant4._Material.Element, pyg4ometry.geant4._Material.Isotope
+    :param freg: FLUKA registry object
+    :type freg: pyg4ometry.fluka.fluka_registry.Registry
+    :param useFlukaBuiltInElements: whether to substitute elements for FLUKA built-in ones
+    :type useFlukaBuiltInElements: Bool
+    """
+    g4MaterialName = g4material.name
 
     # protect against multiply defining the same material
-    if materialName in freg.materialShortName:
-        return freg.materials[freg.materialShortName[materialName]]
+    if g4MaterialName in freg.materialLong2ShortName:
+        return freg.materials[freg.materialLong2ShortName[g4MaterialName]]
 
-    # Only want to use materials (FLUKA COMPOUND or MATERIAL)
-    if isinstance(materialInstance, _geant4.Material):
-        # none, nist, arbitrary, simple, composite
-        if materialInstance.type == "none":
+    if isinstance(g4material, _geant4.Material):
+        # built-in, none, nist, arbitrary, simple, composite
+        if useFlukaBuiltInMaterials and g4MaterialName in _G4_MATERIALS_TO_FLUKA_BUILTIN:
+            return _builtInMaterial(g4MaterialName, freg)
+
+        elif g4material.type == "none":
             msg = "Cannot have material with none type"
-            raise Exception(msg)
+            raise ValueError(msg)
 
-        elif materialInstance.type == "nist":
-            # make material object from dictionary of information
-            nistMatInstance = _geant4.nist_material_2geant4Material(materialInstance.name)
-            nistMatInstance.type = "composite"  # prevent recursion - Material internally decides if it's a nist material or not
-            return geant4Material2Fluka(nistMatInstance, freg, materialNameShort=materialNameShort)
-
-        elif materialInstance.type == "arbitrary":
+        elif g4material.type == "arbitrary":
             msg = "Cannot have material with arbitrary type"
-            raise Exception(msg)
+            raise ValueError(msg)
 
-        elif materialInstance.type == "simple":
+        elif g4material.type == "nist":
+            if _geant4.is_nist_element(g4material.name):
+                matOrElement = _geant4.nist_element_2geant4Element(g4MaterialName)
+                fullMaterial = _geant4.nist_material_2geant4Material(g4MaterialName)
+                # this already has the right type of element-simple or element-composite
+                return geant4Material2Fluka(
+                    matOrElement,
+                    freg,
+                    useFlukaBuiltInMaterials,
+                    useFlukaBuiltInElements,
+                    elementParentMaterial=fullMaterial,
+                )
+            else:
+                matOrElement = _geant4.nist_material_2geant4Material(g4MaterialName)
+                # prevent recursion - Material internally decides if it's a nist material or not
+                matOrElement.type = "composite"
+                return geant4Material2Fluka(
+                    matOrElement,
+                    freg,
+                    useFlukaBuiltInMaterials,
+                    useFlukaBuiltInElements,
+                )
+
+        elif g4material.type == "simple":
+            flukaShortName = freg._getNextMaterialName()
             fe = _fluka.Material(
-                materialNameShort,
-                materialInstance.atomic_number,
-                materialInstance.density,
+                flukaShortName,
+                g4material.atomic_number,
+                g4material.density,
                 flukaregistry=freg,
-                comment="material-simple: " + materialName,
+                comment="material-simple: " + g4MaterialName,
+                longName=g4MaterialName,
             )
             return fe
 
-        elif materialInstance.type == "composite":
+        elif g4material.type == "composite":
             flukaComposition = []
             flukaFractionType = "atomic"
 
-            iComp = 0
-            for comp in materialInstance.components:
+            if len(g4material.components) > 80:
+                msg = "No more than 80 components will be accepted for one material in FLUKA."
+                raise ValueError(msg)
+
+            singleComponent = len(g4material.components) == 1
+
+            for comp in g4material.components:
                 fm = geant4Material2Fluka(
                     comp[0],
                     freg,
-                    materialInstance.density,
-                    elementSuffix=True,
-                    materialNameShort=materialNameShort + format(iComp, "02"),
+                    useFlukaBuiltInMaterials,
+                    useFlukaBuiltInElements,
                 )
+                # Only alias if the density matches, otherwise define a compound with the right density.
+                if singleComponent and fm.density == g4material.density:
+                    freg.addMaterialAlias(fm, g4MaterialName)
+                    return fm
 
                 compFraction = float(comp[1])
                 compFractionType = comp[2]
@@ -879,85 +962,105 @@ def geant4Material2Fluka(
                     flukaFractionType = "mass"
 
                 flukaComposition.append((fm, compFraction))
-                iComp += 1
 
+            flukaShortName = freg._getNextMaterialName()
+            pressure = _getPressureFromMaterialInAtmospheres(g4material)
             mat = _fluka.Compound(
-                materialNameShort,
-                materialInstance.density,
+                flukaShortName,
+                g4material.density,
                 flukaComposition,
                 fractionType=flukaFractionType,
+                pressure=pressure,
                 flukaregistry=freg,
-                comment="material-composite: " + materialName,
+                comment="material-composite: " + g4MaterialName,
+                longName=g4MaterialName,
             )
             return mat
 
-    elif isinstance(materialInstance, _geant4.Element):
-        # if elementSuffix:
-        #    if len(materialNameShort) >= 6:
-        #        materialNameShort = materialNameShort[:6] + "EL"
-        #    else:
-        #        materialNameShort += "EL"
-        # check again as we've just changed our short name
-        # if materialNameShort in freg.materials:
-        #    return freg.materials[materialNameShort]
+    elif isinstance(g4material, _geant4.Element):
+        if useFlukaBuiltInElements and g4MaterialName in _G4_MATERIALS_TO_FLUKA_BUILTIN:
+            # some basic elements are defined as materials, and we have a
+            # map of them such as G4_He -> HELIUM
+            return _builtInMaterial(g4MaterialName, freg)
 
-        if materialInstance.type == "element-simple":
+        pressure = _getPressureFromMaterialInAtmospheres(elementParentMaterial)
+
+        # Elements and isotopes are defined once and reused, so use the natural element density.
+        # FLUKA ignores component densities in atom or mass fraction compounds, but needs a value.
+        # Use the G4 name for elements as we won't have duplicates, and it makes it more readable,
+        # and they are short enough for elements always to fit within the 8 character limit.
+        if g4MaterialName.startswith("G4_") and len(g4MaterialName) < 8:
+            flukaShortName = g4MaterialName
+        else:
+            flukaShortName = freg._getNextElementName()
+
+        if g4material.type == "element-simple":
+            # The atomic mass is omitted so FLUKA uses its natural value for this Z, as
+            # FLUKA 4-5 aborts if it is set manually (WHAT(2)) unless forced as negative.
             mat = _fluka.Material(
-                materialNameShort,
-                materialInstance.Z,
-                suggestedDensity,
-                materialInstance.A,
+                flukaShortName,
+                g4material.Z,
+                _nistElementDensity(g4material.Z),
+                pressure=pressure,
                 flukaregistry=freg,
-                comment="element-simple: " + materialName,
+                comment="element-simple: " + g4MaterialName,
+                longName=g4MaterialName,
             )
             return mat
 
-        elif materialInstance.type == "element-composite":
+        elif g4material.type == "element-composite":
             flukaComponentNames = []
             flukaComponents = []
             flukaComponentFractions = []
 
-            iComp = 0
-            for iso in materialInstance.components:
+            completeComment = "element-composite: " + g4MaterialName + ": "
+            particleComments = []
+            for iso in g4material.components:
                 fi = geant4Material2Fluka(
                     iso[0],
                     freg,
-                    materialNameShort=materialNameShort + format(iComp, "02"),
+                    useFlukaBuiltInMaterials,
+                    useFlukaBuiltInElements,
                 )
-
-                compFlukaName = makeShortName(iso[0].name)
-                compFraction = iso[1]
-
-                flukaComponentNames.append(compFlukaName)
+                particleComments.append(fi.comment.split()[-1])
+                fi.comment = ""  # reset to empty
+                flukaComponentNames.append(fi.name)
                 flukaComponents.append(fi)
-                flukaComponentFractions.append(compFraction)
-                iComp += 1
+                flukaComponentFractions.append(iso[1])
+
+            # assign it to the first thing so
+            completeComment += ", ".join(particleComments)
+            flukaComponents[0].comment = completeComment
 
             flukaComposition = list(zip(flukaComponents, flukaComponentFractions))
-
             mat = _fluka.Compound(
-                materialNameShort,
-                0.123456789,
+                flukaShortName,
+                _nistElementDensity(g4material.components[0][0].Z),
                 flukaComposition,
                 fractionType="atomic",
+                pressure=pressure,
                 flukaregistry=freg,
-                comment="element-composite: " + materialName,
+                longName=g4MaterialName,
             )
             return mat
 
-    elif isinstance(materialInstance, _geant4.Isotope):
+    elif isinstance(g4material, _geant4.Isotope):
+        if g4MaterialName.startswith("G4_") and len(g4MaterialName) < 8:
+            flukaShortName = g4MaterialName
+        else:
+            flukaShortName = freg._getNextIsotopeName()
         fi = _fluka.Material(
-            materialNameShort,
-            materialInstance.Z,
-            10,  # this density won't be used finally but needs to be there
+            flukaShortName,
+            g4material.Z,
+            _nistElementDensity(g4material.Z),
             flukaregistry=freg,
-            atomicMass=materialInstance.a,
-            massNumber=materialInstance.N,
-            comment="isotope: " + materialName,
+            massNumber=g4material.N,
+            comment="isotope: " + g4MaterialName,
+            longName=g4MaterialName,
         )
         return fi
     else:
-        raise TypeError('Unknown material.type "' + str(material.type) + '"')
+        raise TypeError('Unknown material.type "' + str(g4material.type) + '"')
 
 
 def geant4Box2Fluka(

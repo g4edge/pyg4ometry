@@ -77,7 +77,7 @@ def sympy_to_zone(sympy_expr, freg):
     z = Zone()
 
     for and_args in sympy_expr.args:
-        # either can by symbol or Not (of just a symbol)
+        # either can be a Symbol or Not (of just a symbol)
         if isinstance(and_args, _sympy.Symbol):
             bstr = str(and_args)
             b = freg.bodyDict[bstr]
@@ -106,11 +106,14 @@ def sympy_to_region(sympy_expr, freg, regionName="name"):
 
 def simplify_region(region):
     r = Region()
+    # CLEARLY TODO...
 
 
 def _generate_name(typename, index, name, isZone, rootname):
-    """Try to generate a sensible name for intermediate
-    Geant4 booleans which have no FLUKA analogue."""
+    """
+    Try to generate a sensible name for intermediate
+    Geant4 booleans which have no FLUKA analogue.
+    """
     if rootname is None:
         rootname = f"a{uuid4()}".replace("-", "")
 
@@ -121,6 +124,10 @@ def _generate_name(typename, index, name, isZone, rootname):
 
 
 class _Boolean:
+    def __init__(self, body, typestring):
+        self.body = body
+        self._typestring = typestring
+
     def generate_name(self, index, rootname=None):
         typename = type(self).__name__
         typename = typename[:3]
@@ -131,20 +138,17 @@ class _Boolean:
 
 class Subtraction(_Boolean):
     def __init__(self, body):
-        self.body = body
-        self._typestring = "sub"
+        super().__init__(body, "sub")
 
 
 class Intersection(_Boolean):
     def __init__(self, body):
-        self.body = body
-        self._typestrin = "int"
+        super().__init__(body, "int")
 
 
 class Union(_Boolean):
     def __init__(self, body):
-        self.body = body
-        self._typestring = "uni"
+        super().__init__(body, "uni")
 
 
 class Zone(vis.ViewableMixin):
@@ -165,6 +169,9 @@ class Zone(vis.ViewableMixin):
         self.intersections = []
         self.subtractions = []
         self.name = name
+
+    def __len__(self):
+        return len(self.intersections) + len(self.subtractions)
 
     def addSubtraction(self, body):
         """Add a body or subzone as a subtraction to this Zone
@@ -325,8 +332,9 @@ class Zone(vis.ViewableMixin):
         return result
 
     def dumps(self):
-        """Returns a string of this Zone instance in the equivalent
-        FLUKA syntax."""
+        """
+        Returns a string of this Zone instance in the equivalent FLUKA syntax.
+        """
         fs = ""
 
         booleans = self.intersections + self.subtractions
@@ -345,8 +353,10 @@ class Zone(vis.ViewableMixin):
         return fs
 
     def dumpsDebug(self):
-        """Returns a string of this Zone instance in the equivalent
-        FLUKA syntax with extra debug information"""
+        """
+        Returns a string of this Zone instance in the equivalent
+        FLUKA syntax with extra debug information
+        """
         fs = ""
 
         booleans = self.intersections + self.subtractions
@@ -577,17 +587,14 @@ class Region(vis.ViewableMixin):
             self.addZone(z)
 
     def removeNullZones(self):
-        # print('removeNullZones')
         zones = []
-
         for z, i in zip(self.zones, range(len(self.zones))):
+            if len(z) == 0:
+                continue
             m = z.mesh()
-            # print(i, z)
             if m.vertexCount() != 0:
                 zones.append(z)
-
-        print("removeNullZones", len(self.zones), len(zones))
-
+        # print("removeNullZones", len(self.zones), len(zones))
         self.zones = zones
 
     def convertToDNF(self, fluka_registry):

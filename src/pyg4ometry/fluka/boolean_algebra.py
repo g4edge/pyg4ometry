@@ -94,6 +94,7 @@ def isZoneContradiction(zone):
 def pruneZone(zone, aabb0=None, aabb=None):
     if not zone.isDNF():
         msg = "Zone must be in DNF"
+        # zone.isDNF()
         raise ValueError(msg)
 
     intersections = zone.intersections
@@ -155,7 +156,7 @@ _MeshedZoneInfo = _namedtuple("MeshedZoneInfo", ["zone", "mesh", "volume"])
 
 
 def simplifyRegion(region):
-    if not _region.isDNF():
+    if not region.isDNF():
         msg = "Must be DNF to simplify region"
         raise ValueError(msg)
 
